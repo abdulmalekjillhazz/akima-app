@@ -11,5 +11,5 @@
     "resolveJsonModule": true
   },
   "include": ["src/**/*"],
-  "exclude": ["../api/node_modules", "../api/dist"]
+  "exclude": ["../api/node_modules", "../node_modules", "../api/dist"]
 }
