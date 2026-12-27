@@ -9,8 +9,13 @@ import { User } from "../models/User";
 export async function seedDefaultAdminIfMissing(): Promise<void> {
   if (getDatabaseStatus().status !== "connected") return;
 
-  const existingAdmin = await User.findOne({ role: "admin" }).select("_id email");
-  if (existingAdmin) return;
+  const existingAdmin = await User.findOne({ role: "admin" }).select("_id email userId");
+  if (existingAdmin) {
+    if (!existingAdmin.userId) {
+      await User.updateOne({ _id: existingAdmin._id }, { $set: { userId: "admin001" } });
+    }
+    return;
+  }
 
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@portal.sa").trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD?.trim();
