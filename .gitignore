@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment variables (NEVER commit secrets like MONGODB_URI or JWT_SECRET)
+.env
+**/.env
+.env.local
+.env.*.local
+.vercel/
+*.apk
+
+# Build outputs
+.next/
+out/
+dist/
+
+# Capacitor Android generated/build caches
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/res/xml/config.xml
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Keep third-party/government seal images local only
+web/public/absher/images/absher_logo.png
+web/public/absher/images/ministry_logo.png

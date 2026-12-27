@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "CardEnglish";
+  src: url("/fonts/CardEnglish.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CardLabel";
+  src: url("/fonts/CardLabel.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CardValue";
+  src: url("/fonts/CardValue.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NotoNaskhArabic";
+  src: url("/fonts/NotoNaskhArabic-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "NotoNaskhArabic";
+  src: url("/fonts/NotoNaskhArabic-700.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+body {
+  font-family: "CardEnglish", "NotoNaskhArabic", "Roboto", "Segoe UI", Arial, sans-serif;
+}
+
+.font-card-label {
+  font-family: "CardLabel", "NotoNaskhArabic", sans-serif;
+}
+
+.font-card-value {
+  font-family: "CardValue", "NotoNaskhArabic", sans-serif;
+}
+
+.aero-pattern {
+  background-image: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.08) 25%,
+      transparent 25%,
+      transparent 50%,
+      rgba(255, 255, 255, 0.08) 50%,
+      rgba(255, 255, 255, 0.08) 75%,
+      transparent 75%,
+      transparent
+    );
+  background-size: 28px 28px;
+}
+
+/* Company ID card warm ivory & subtle green security guilloche backdrop */
+.company-id-card {
+  background-color: #f6f2e2;
+  background-image: radial-gradient(
+      circle at 75% 40%,
+      rgba(0, 107, 68, 0.08) 0%,
+      transparent 58%
+    ),
+    repeating-linear-gradient(
+      135deg,
+      rgba(176, 154, 104, 0.08) 0px,
+      rgba(176, 154, 104, 0.08) 2px,
+      transparent 2px,
+      transparent 8px
+    );
+}
+
+.dark .company-id-card {
+  background-color: #1f2623;
+  background-image: radial-gradient(
+      circle at 75% 40%,
+      rgba(125, 211, 172, 0.09) 0%,
+      transparent 58%
+    ),
+    repeating-linear-gradient(
+      135deg,
+      rgba(125, 211, 172, 0.05) 0px,
+      rgba(125, 211, 172, 0.05) 2px,
+      transparent 2px,
+      transparent 8px
+    );
+}
+
+/* Exact subtle vertical capsule lines behind Quick Access header matching mobile UI */
+.quick-access-arches {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='120' viewBox='0 0 240 120' fill='none' stroke='%23FFFFFF' stroke-opacity='0.08' stroke-width='1.5'%3E%3Crect x='10' y='16' width='18' height='94' rx='9'/%3E%3Crect x='36' y='4' width='20' height='106' rx='10'/%3E%3Crect x='64' y='26' width='18' height='84' rx='9'/%3E%3Crect x='90' y='12' width='22' height='98' rx='11'/%3E%3Crect x='120' y='32' width='18' height='78' rx='9'/%3E%3Crect x='146' y='8' width='20' height='102' rx='10'/%3E%3Crect x='174' y='22' width='18' height='88' rx='9'/%3E%3Crect x='200' y='10' width='20' height='100' rx='10'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: top right;
+}
