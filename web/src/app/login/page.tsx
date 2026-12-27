@@ -1,24 +1,27 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
-  BellRing,
+  Bell,
   Check,
-  Clock,
-  Copy,
   Eye,
   EyeOff,
   Info,
-  KeyRound,
   Languages,
   Loader2,
+  MessageSquareText,
   RefreshCw,
+  Settings,
+  ShieldCheck,
+  X,
 } from "lucide-react";
-import { BrandHeaderLogos } from "@/components/BrandMark";
+import { BrandHeaderLogos, BrandMarkIcon } from "@/components/BrandMark";
+import { BrandLoader } from "@/components/BrandLoader";
+import { ApkAssetIcon } from "@/components/ApkAssetIcon";
+import { TravelFoldMapIcon } from "@/components/PortalIcons";
 import {
   loginUser,
   resendOtp,
@@ -41,6 +44,9 @@ function formatCountdown(seconds: number): string {
 export default function LoginPage() {
   const router = useRouter();
   const { lang, toggleLang, t, isRtl } = useLang();
+  const [view, setView] = useState<"gateway" | "form">("gateway");
+  const [transitioning, setTransitioning] = useState(false);
+
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -50,18 +56,39 @@ export default function LoginPage() {
   const [otp, setOtp] = useState("");
   const [challenge, setChallenge] = useState<OtpChallengeResponse | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(300);
-  const [copiedCode, setCopiedCode] = useState(false);
+  const [smsConsentOpen, setSmsConsentOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [gatewaySettingsOpen, setGatewaySettingsOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(true);
 
   useEffect(() => {
     setCaptchaCode(generateVisualCode());
+    setDarkMode(localStorage.getItem("aerodesk_theme") !== "light");
   }, []);
 
+  const setThemeMode = (nextDark: boolean) => {
+    setDarkMode(nextDark);
+    localStorage.setItem("aerodesk_theme", nextDark ? "dark" : "light");
+    document.documentElement.classList.toggle("dark", nextDark);
+    window.dispatchEvent(new Event("aerodesk-theme-sync"));
+  };
+
   useEffect(() => {
-    if (!challenge) return;
+    if (!challenge) {
+      setSmsConsentOpen(false);
+      return;
+    }
     setSecondsLeft(challenge.expiresInSeconds || 300);
+    if (!challenge.devOtp) {
+      setSmsConsentOpen(false);
+      return;
+    }
+    const popupTimer = setTimeout(() => {
+      setSmsConsentOpen(true);
+    }, 650);
+    return () => clearTimeout(popupTimer);
   }, [challenge]);
 
   useEffect(() => {
@@ -71,6 +98,16 @@ export default function LoginPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, [challenge, secondsLeft]);
+
+  const enterCredentialsForm = () => {
+    setError(null);
+    setInfo(null);
+    setTransitioning(true);
+    setTimeout(() => {
+      setTransitioning(false);
+      setView("form");
+    }, 420);
+  };
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,9 +127,13 @@ export default function LoginPage() {
         router.push(res.user.role === "admin" ? "/admin" : "/");
         return;
       }
-      setChallenge(res);
-      setOtp("");
-      setInfo(res.message);
+      setTransitioning(true);
+      setTimeout(() => {
+        setTransitioning(false);
+        setChallenge(res);
+        setOtp("");
+        setInfo(res.message);
+      }, 380);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
     } finally {
@@ -100,30 +141,42 @@ export default function LoginPage() {
     }
   };
 
-  const handleOtpSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitOtpCode = async (codeToVerify: string) => {
     if (!challenge || secondsLeft <= 0) return;
     setError(null);
     setLoading(true);
     try {
-      const res = await verifyOtp({ challengeId: challenge.challengeId, otp: otp.trim() });
+      const res = await verifyOtp({
+        challengeId: challenge.challengeId,
+        otp: codeToVerify.trim(),
+      });
+      setTransitioning(true);
       saveAuthSession(res.token, res.user, rememberMe);
-      if (res.user.role === "admin") {
-        router.push("/admin");
-      } else {
-        router.push("/");
-      }
+      setTimeout(() => {
+        if (res.user.role === "admin") {
+          router.push("/admin");
+        } else {
+          router.push("/");
+        }
+      }, 280);
     } catch (err) {
+      setTransitioning(false);
       setError(err instanceof Error ? err.message : "Verification code failed.");
     } finally {
       setLoading(false);
     }
   };
 
+  const handleOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitOtpCode(otp);
+  };
+
   const handleResendOtp = async () => {
     if (!challenge) return;
     setError(null);
     setOtp("");
+    setSmsConsentOpen(false);
     setLoading(true);
     try {
       const res = await resendOtp(challenge.challengeId);
@@ -132,6 +185,7 @@ export default function LoginPage() {
         challengeId: res.challengeId,
         referenceId: res.referenceId,
         maskedEmail: res.maskedEmail,
+        maskedPhone: res.maskedPhone,
         deliveryChannel: res.deliveryChannel,
         expiresInSeconds: res.expiresInSeconds,
         devOtp: res.devOtp,
@@ -144,23 +198,266 @@ export default function LoginPage() {
     }
   };
 
-  const handleCopyDevOtp = async () => {
+  const handleAllowSmsAutofill = () => {
     if (!challenge?.devOtp) return;
-    await navigator.clipboard.writeText(challenge.devOtp);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 1800);
+    const code = challenge.devOtp.slice(0, 6);
+    setSmsConsentOpen(false);
+    setOtp(code);
+    setTimeout(() => {
+      void submitOtpCode(code);
+    }, 320);
   };
 
+  if (transitioning) {
+    return <BrandLoader fullScreen label={t.login.loadingInfo} />;
+  }
+
+  /* Video 00:02–00:03 Pre-Login Entry Gateway */
+  if (!challenge && view === "gateway") {
+    const publicCards = [
+      {
+        title: "Manage Digital Identity",
+        icon: <ApkAssetIcon name="photo_card.svg" size={34} className="h-8 w-8" />,
+      },
+      {
+        title: "Travel for Visitors",
+        icon: <TravelFoldMapIcon className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
+      },
+      {
+        title: "Authentication Services",
+        icon: <ApkAssetIcon name="fingerprint.svg" size={34} className="h-8 w-8" />,
+      },
+      {
+        title: "View Digital Documents",
+        icon: <ApkAssetIcon name="qr_scan.svg" size={34} className="h-8 w-8" />,
+      },
+    ];
+
+    return (
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F6F8] text-slate-900 dark:bg-[#191919] dark:text-white">
+        <section className="quick-access-arches bg-[#00653B] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+0.9rem)] text-white">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              {lang === "en" ? "العربية" : "English"}
+            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setGatewaySettingsOpen(true)}
+                aria-label="Settings"
+                className="rounded-xl p-2 text-white transition hover:bg-white/15"
+              >
+                <Settings className="h-[22px] w-[22px] stroke-[1.75]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setInfo(t.login.adminControlledNote)}
+                aria-label={t.nav.notifications}
+                className="rounded-xl p-2 text-white transition hover:bg-white/15"
+              >
+                <Bell className="h-[22px] w-[22px] stroke-[1.75]" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-col items-center">
+            <BrandHeaderLogos variant="login" brandName={t.brandName} />
+            <h1 className="mt-3.5 text-center text-[22px] font-extrabold tracking-tight text-white">
+              {t.brandName} {t.login.gatewayTitle}
+            </h1>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            <button
+              type="button"
+              onClick={() => setInfo(t.login.gatewaySsoHint)}
+              className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] border border-white/20 bg-black/25 text-[14.5px] font-semibold text-white/95 backdrop-blur-xs transition hover:bg-black/35"
+            >
+              <ShieldCheck className="h-5 w-5 text-[#B3E2CA]" />
+              <span>{t.login.gatewaySsoBtn}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={enterCredentialsForm}
+              className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-white/90 text-[15px] font-bold text-[#191919] shadow-sm transition hover:bg-white dark:bg-[#B8C4BE] dark:text-[#151817] dark:hover:bg-[#CAD6D0]"
+            >
+              <BrandMarkIcon className="h-5 w-4 text-[#00653B]" brandName={t.brandName} />
+              <span>{t.login.gatewayLoginBtn}</span>
+            </button>
+          </div>
+
+          {info && (
+            <div className="mt-3 rounded-xl bg-black/25 px-3.5 py-2.5 text-center text-xs text-emerald-100">
+              {info}
+            </div>
+          )}
+        </section>
+
+        <section className="flex flex-1 flex-col justify-between px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-5">
+          <div>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[18px] font-extrabold text-slate-900 dark:text-white">
+                {t.login.gatewayPublicTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={enterCredentialsForm}
+                className="font-ui-oblique text-[13px] font-semibold text-[#00653B] dark:text-slate-200"
+              >
+                {t.dashboard.seeAll}
+              </button>
+            </div>
+
+            <div className="mt-3.5 grid grid-cols-2 gap-3.5">
+              {publicCards.map((card) => (
+                <button
+                  key={card.title}
+                  type="button"
+                  onClick={enterCredentialsForm}
+                  className="flex min-h-[122px] flex-col justify-between rounded-[16px] bg-white p-4 text-start shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:ring-2 hover:ring-[#00653B]/30 dark:bg-[#313235]"
+                >
+                  <div className="text-[#00653B] dark:text-[#B3E2CA]">{card.icon}</div>
+                  <span className="font-ui-oblique text-[13.5px] font-semibold leading-snug text-slate-900 dark:text-white">
+                    {card.title}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="font-ui-oblique pt-6 text-center text-[11.5px] font-semibold text-slate-500 dark:text-slate-300">
+            {t.login.gatewayPoweredBy}
+          </p>
+        </section>
+
+        {gatewaySettingsOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-[1px] sm:items-center"
+          >
+            <div className="w-full max-w-md space-y-4 rounded-3xl border border-black/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#28292C] dark:text-white">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#00653B]/10 text-[#00653B] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]">
+                    <Languages className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold">{lang === "ar" ? "الإعدادات" : "Settings"}</h3>
+                    <p className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-300">
+                      {t.other.languageLabel}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGatewaySettingsOpen(false)}
+                  aria-label="Close"
+                  className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <p className="font-ui-oblique mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {t.other.languageLabel}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (lang !== "en") toggleLang();
+                      }}
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                        lang === "en"
+                          ? "border-[#00653B] bg-[#00653B]/10 text-[#00653B] dark:border-[#B3E2CA] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]"
+                          : "border-slate-200 text-slate-700 dark:border-white/10 dark:text-slate-200"
+                      }`}
+                    >
+                      English
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (lang !== "ar") toggleLang();
+                      }}
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                        lang === "ar"
+                          ? "border-[#00653B] bg-[#00653B]/10 text-[#00653B] dark:border-[#B3E2CA] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]"
+                          : "border-slate-200 text-slate-700 dark:border-white/10 dark:text-slate-200"
+                      }`}
+                    >
+                      العربية
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="font-ui-oblique mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {t.other.appearanceLabel}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setThemeMode(true)}
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                        darkMode
+                          ? "border-[#00653B] bg-[#00653B]/10 text-[#00653B] dark:border-[#B3E2CA] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]"
+                          : "border-slate-200 text-slate-700 dark:border-white/10 dark:text-slate-200"
+                      }`}
+                    >
+                      {lang === "ar" ? "الوضع الداكن" : "Dark Mode"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setThemeMode(false)}
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                        !darkMode
+                          ? "border-[#00653B] bg-[#00653B]/10 text-[#00653B] dark:border-[#B3E2CA] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]"
+                          : "border-slate-200 text-slate-700 dark:border-white/10 dark:text-slate-200"
+                      }`}
+                    >
+                      {lang === "ar" ? "الوضع الفاتح" : "Light Mode"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    );
+  }
+
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F6F8] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1rem)] text-slate-900 dark:bg-[#191919] dark:text-white">
+    <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F6F8] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+0.9rem)] text-slate-900 dark:bg-[#191919] dark:text-white">
       <header className="flex items-center justify-between">
-        <Link
-          href="/"
+        <button
+          type="button"
+          onClick={() => {
+            if (challenge) {
+              setChallenge(null);
+              setError(null);
+              setInfo(null);
+            } else {
+              setView("gateway");
+              setError(null);
+              setInfo(null);
+            }
+          }}
           aria-label={t.login.back}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/5"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-black/5 dark:text-slate-200 dark:hover:bg-white/10"
         >
           <ArrowLeft className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
-        </Link>
+        </button>
         <button
           type="button"
           onClick={toggleLang}
@@ -171,62 +468,22 @@ export default function LoginPage() {
         </button>
       </header>
 
-      <div className="mt-8 flex flex-col items-center">
+      <div className="mt-5 flex flex-col items-center">
         <div className="text-[#00653B] dark:text-white">
           <BrandHeaderLogos variant="login" brandName={t.brandName} />
         </div>
-        <h1 className="mt-6 text-center text-[23px] font-bold tracking-tight">
-          {t.login.title}
+        <h1 className="mt-5 text-center text-[23px] font-extrabold tracking-tight">
+          {challenge ? t.login.otpTitle : t.login.gatewayLoginBtn}
         </h1>
       </div>
 
-      {challenge?.devOtp && (
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-[#006B44] p-3.5 text-white shadow-sm">
-          <div className="flex items-start gap-2.5">
-            <BellRing className="mt-1 h-4 w-4 shrink-0 text-[#7DD3AC]" />
-            <div>
-              <div className="text-[11px] font-medium text-emerald-100">
-                {t.login.devOtpLabel}{" "}
-                <span dir="ltr" className="font-mono font-bold text-white">
-                  {challenge.referenceId || "VRF"}
-                </span>
-              </div>
-              <div dir="ltr" className="mt-0.5 font-mono text-lg font-bold tracking-[0.25em]">
-                {challenge.devOtp}
-              </div>
-              <p className="text-[10px] text-emerald-100/90">{t.login.devOtpNote}</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                if (!challenge.devOtp) return;
-                setOtp(challenge.devOtp.slice(0, 6));
-              }}
-              className="rounded-xl bg-[#B3E2CA] px-2.5 py-2 text-xs font-bold text-[#003820] hover:bg-[#9FD8BC]"
-            >
-              Auto-fill
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleCopyDevOtp()}
-              aria-label={t.login.copyCode}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25"
-            >
-              {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
-      )}
-
       {!challenge ? (
-        <form onSubmit={handleCredentialsSubmit} className="mt-10 flex flex-1 flex-col">
-          <div className="space-y-4">
-            <div className="rounded-[20px] border border-[#DCE5E0] bg-white px-5 py-3.5 shadow-[0_2px_5px_rgba(0,0,0,0.025)] dark:border-[#484C50] dark:bg-[#313235]">
+        <form onSubmit={handleCredentialsSubmit} className="mt-7 flex flex-1 flex-col">
+          <div className="space-y-3.5">
+            <div className="rounded-[14px] border border-[#DCE5E0] bg-white px-4 py-2.5 transition focus-within:border-[#00653B] dark:border-[#3E4144] dark:bg-[#232426] dark:focus-within:border-[#7DD3AC]">
               <label
                 htmlFor="login-identifier"
-                className="block text-[13px] font-medium text-slate-500 dark:text-slate-400"
+                className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-slate-400"
               >
                 {t.login.identifierLabel}
               </label>
@@ -239,18 +496,18 @@ export default function LoginPage() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder={t.login.identifierPlaceholder}
-                className="mt-1.5 w-full bg-transparent text-[15px] outline-none placeholder:text-slate-400 focus:ring-0"
+                className="mt-1 w-full bg-transparent text-[14.5px] outline-none placeholder:text-slate-400 focus:ring-0"
               />
             </div>
 
-            <div className="rounded-[20px] border border-[#DCE5E0] bg-white px-5 py-3.5 shadow-[0_2px_5px_rgba(0,0,0,0.025)] dark:border-[#484C50] dark:bg-[#313235]">
+            <div className="rounded-[14px] border border-[#DCE5E0] bg-white px-4 py-2.5 transition focus-within:border-[#00653B] dark:border-[#3E4144] dark:bg-[#232426] dark:focus-within:border-[#7DD3AC]">
               <label
                 htmlFor="login-password"
-                className="block text-[13px] font-medium text-slate-500 dark:text-slate-400"
+                className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-slate-400"
               >
                 {t.login.password}
               </label>
-              <div className="mt-1.5 flex items-center gap-2">
+              <div className="mt-1 flex items-center gap-2">
                 <input
                   id="login-password"
                   type={showPassword ? "text" : "password"}
@@ -261,7 +518,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.login.passwordPlaceholder}
-                  className="w-full bg-transparent text-[15px] outline-none placeholder:text-slate-400 focus:ring-0"
+                  className="font-ui-oblique w-full bg-transparent text-[14.5px] outline-none placeholder:text-slate-400 focus:ring-0"
                 />
                 <button
                   type="button"
@@ -274,27 +531,27 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-sm text-slate-700 dark:text-slate-200">
+            <label className="font-ui-oblique flex cursor-pointer items-center gap-2.5 pt-1 text-[13.5px] text-slate-700 dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="peer sr-only"
               />
-              <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] border-2 border-[#006B44] bg-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#006B44]/30 dark:bg-[#242827]">
+              <span className="flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-[4px] border border-slate-400 bg-transparent peer-focus-visible:ring-2 peer-focus-visible:ring-[#006B44]/30 dark:border-slate-500">
                 {rememberMe && <Check className="h-3.5 w-3.5 text-[#006B44] dark:text-[#7DD3AC]" />}
               </span>
               <span>{t.login.keepLoggedIn}</span>
             </label>
 
-            <p className="flex items-start gap-2 text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2581C4]" />
+            <p className="font-ui-oblique flex items-start gap-2 text-[12px] leading-relaxed text-slate-500 dark:text-slate-300">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#5BA4E5]" />
               <span>{t.login.biometricHint}</span>
             </p>
 
             {/* Video 00:06–00:14 crossed-line 4-digit visual verification box + refresh */}
-            <div className="overflow-hidden rounded-[20px] border border-[#DCE5E0] bg-white shadow-[0_2px_5px_rgba(0,0,0,0.025)] dark:border-[#484C50] dark:bg-[#313235]">
-              <div className="flex items-center justify-between gap-3 bg-[#F6F8F9] px-4 py-2.5 dark:bg-[#E7ECEF]">
+            <div className="overflow-hidden rounded-[14px] border border-[#DCE5E0] bg-white transition focus-within:border-[#00653B] dark:border-[#3E4144] dark:bg-[#232426] dark:focus-within:border-[#7DD3AC]">
+              <div className="flex items-center justify-between gap-2 bg-[#F6F8F9] px-3 py-2 dark:bg-[#E7ECEF]">
                 <svg
                   viewBox="0 0 220 56"
                   aria-label="Visual verification number"
@@ -335,15 +592,15 @@ export default function LoginPage() {
                     setCaptchaInput("");
                   }}
                   aria-label="Refresh verification code"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#006B44] shadow-xs transition hover:bg-emerald-50"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#006B44] shadow-xs transition hover:bg-emerald-50"
                 >
                   <RefreshCw className="h-4 w-4" />
                 </button>
               </div>
-              <div className="border-t border-[#DCE5E0] px-5 py-3.5 dark:border-white/10">
+              <div className="border-t border-[#DCE5E0] px-4 py-2.5 dark:border-[#3E4144]">
                 <label
                   htmlFor="login-captcha"
-                  className="block text-[13px] font-medium text-slate-500 dark:text-slate-400"
+                  className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-slate-400"
                 >
                   Verification Code
                 </label>
@@ -357,7 +614,7 @@ export default function LoginPage() {
                   value={captchaInput}
                   onChange={(e) => setCaptchaInput(e.target.value.replace(/\D/g, ""))}
                   placeholder="Enter 4-digit code"
-                  className="mt-1.5 w-full bg-transparent text-[15px] tracking-widest outline-none placeholder:tracking-normal placeholder:text-slate-400 focus:ring-0"
+                  className="font-ui-oblique mt-1 w-full bg-transparent text-[14.5px] tracking-widest outline-none placeholder:tracking-normal placeholder:text-slate-400 focus:ring-0"
                 />
               </div>
             </div>
@@ -375,11 +632,11 @@ export default function LoginPage() {
             </div>
           )}
 
-          <div className="mt-auto pt-8">
+          <div className="mt-auto pt-6">
             <button
               type="submit"
               disabled={loading}
-              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#00653B] text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#005230] disabled:opacity-60 dark:bg-[#5D7868] dark:hover:bg-[#6C8B78]"
+              className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#00653B] text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#005230] disabled:opacity-60 dark:bg-[#5D7868] dark:hover:bg-[#6C8B78]"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {t.login.continueOtp}
@@ -390,73 +647,37 @@ export default function LoginPage() {
                 setError(null);
                 setInfo(t.login.forgotPasswordNote);
               }}
-              className="mt-4 w-full py-2 text-center text-sm font-semibold text-[#00653B] dark:text-[#B3E2CA]"
+              className="font-ui-oblique mt-3.5 w-full py-2 text-center text-[14px] font-semibold text-[#00653B] dark:text-white"
             >
               {t.login.forgotPassword}
             </button>
           </div>
         </form>
       ) : (
-        <section className="mt-9 flex flex-1 flex-col">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => {
-                setChallenge(null);
-                setError(null);
-                setInfo(null);
-              }}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-            >
-              <ArrowLeft className={`h-3.5 w-3.5 ${isRtl ? "rotate-180" : ""}`} /> {t.login.back}
-            </button>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${
-                secondsLeft > 30
-                  ? "bg-[#006B44]/10 text-[#006B44] dark:bg-[#7DD3AC]/15 dark:text-[#7DD3AC]"
-                  : "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-              }`}
-            >
-              <Clock className="h-3 w-3" />
-              {formatCountdown(secondsLeft)}
-            </span>
-          </div>
-          <div className="mt-6 flex items-center gap-3">
-            <KeyRound className="h-5 w-5 text-[#006B44] dark:text-[#7DD3AC]" />
-            <div>
-              <h2 className="text-base font-bold">{t.login.otpTitle}</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {t.login.otpSentTo}{" "}
-                <span dir="ltr" className="font-semibold text-slate-700 dark:text-slate-200">
-                  {challenge.maskedEmail || challenge.email}
-                </span>
-                {challenge.referenceId ? (
-                  <>
-                    {" "}• {t.login.otpRefLabel}:{" "}
-                    <span dir="ltr" className="font-mono font-semibold">{challenge.referenceId}</span>
-                  </>
-                ) : null}
-              </p>
-            </div>
-          </div>
+        <section className="mt-3 flex flex-1 flex-col">
+          <p className="font-ui-oblique text-center text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-200">
+            {t.login.otpSentTo}{" "}
+            <span dir="ltr" className="font-semibold text-slate-900 dark:text-white">
+              {challenge.deliveryChannel === "email"
+                ? challenge.maskedEmail || challenge.email
+                : challenge.maskedPhone || "+966 5* *** *482"}
+            </span>{" "}
+            {t.login.otpViaSms}
+          </p>
+
           {challenge.deliveryChannel === "email" && (
-            <p className="mt-5 rounded-xl bg-[#DFF0E7] p-3 text-xs font-medium text-[#006B44] dark:bg-[#171A19] dark:text-[#7DD3AC]">
+            <p className="mt-4 rounded-xl bg-[#DFF0E7] p-3 text-center text-xs font-medium text-[#006B44] dark:bg-[#171A19] dark:text-[#7DD3AC]">
               {t.login.emailDeliveredNote}
             </p>
           )}
           {secondsLeft === 0 && (
-            <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+            <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-center text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
               {t.login.otpExpiredMsg}
             </p>
           )}
-          <form onSubmit={handleOtpSubmit} className="mt-6">
-            <label
-              htmlFor="login-otp-0"
-              className="block text-xs font-medium text-slate-600 dark:text-slate-300"
-            >
-              {t.login.otpCodeLabel}
-            </label>
-            <div dir="ltr" className="mt-3 grid grid-cols-6 gap-2.5">
+
+          <form onSubmit={handleOtpSubmit} className="mt-7 flex flex-1 flex-col">
+            <div dir="ltr" className="grid grid-cols-6 gap-2.5">
               {[0, 1, 2, 3, 4, 5].map((idx) => (
                 <input
                   key={idx}
@@ -488,43 +709,87 @@ export default function LoginPage() {
                       document.getElementById(`login-otp-${idx - 1}`)?.focus();
                     }
                   }}
-                  className="h-13 w-full rounded-2xl border border-[#DCE5E0] bg-white text-center font-mono text-xl font-bold outline-none transition focus:border-[#00653B] focus:ring-2 focus:ring-[#00653B]/20 disabled:opacity-50 dark:border-[#484C50] dark:bg-[#313235]"
+                  className="h-14 w-full rounded-[14px] border border-[#DCE5E0] bg-white text-center font-mono text-xl font-bold outline-none transition focus:border-[#00653B] focus:ring-1 focus:ring-[#00653B] disabled:opacity-50 dark:border-[#484C50] dark:bg-transparent dark:focus:border-[#7DD3AC] dark:focus:ring-[#7DD3AC]"
                 />
               ))}
             </div>
-            <button
-              type="submit"
-              disabled={loading || otp.length !== 6 || secondsLeft === 0}
-              className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#00653B] text-sm font-semibold text-white shadow-sm transition hover:bg-[#005230] disabled:opacity-60 dark:bg-[#B3E2CA] dark:text-[#003820]"
-            >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {t.login.verifyOpen}
-            </button>
+
+            <div className="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-mono">{formatCountdown(secondsLeft)}</span>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleResendOtp}
+                className="font-ui-oblique inline-flex items-center gap-1 font-semibold text-[#00653B] hover:underline disabled:opacity-50 dark:text-[#B3E2CA]"
+              >
+                <RefreshCw className="h-3 w-3" /> {t.login.resendOtp}
+              </button>
+            </div>
+
+            {error && (
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="mt-auto pt-8">
+              <button
+                type="submit"
+                disabled={loading || otp.length !== 6 || secondsLeft === 0}
+                className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#00653B] text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#005230] disabled:opacity-60 dark:bg-[#B3E2CA] dark:text-[#003820]"
+              >
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {t.login.verifyOpen}
+              </button>
+            </div>
           </form>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleResendOtp}
-            className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold disabled:opacity-50 ${
-              secondsLeft === 0
-                ? "border-[#006B44] bg-[#006B44]/10 text-[#006B44] dark:border-[#7DD3AC] dark:text-[#7DD3AC]"
-                : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
-            }`}
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> {t.login.resendOtp}
-          </button>
-          {info && !error && (
-            <div className="mt-4 rounded-xl bg-[#DFF0E7] p-3 text-xs text-[#006B44] dark:bg-[#171A19] dark:text-[#7DD3AC]">
-              {info}
-            </div>
-          )}
-          {error && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
         </section>
+      )}
+
+      {smsConsentOpen && challenge?.devOtp && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sms-consent-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-[1px]"
+        >
+          <div className="w-full max-w-md rounded-3xl border border-black/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#28292C] dark:text-white">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#00653B]/10 text-[#00653B] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]">
+                <MessageSquareText className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 id="sms-consent-title" className="text-[15px] font-bold leading-snug">
+                  {t.login.smsPromptTitle}
+                </h3>
+                <p className="font-ui-oblique mt-1.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {t.login.smsPromptBody}{" "}
+                  <span dir="ltr" className="font-semibold text-slate-900 dark:text-white">
+                    {challenge.maskedPhone || "+966 5* *** *482"}
+                  </span>
+                  .
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSmsConsentOpen(false)}
+                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+              >
+                {t.login.smsDeny}
+              </button>
+              <button
+                type="button"
+                onClick={handleAllowSmsAutofill}
+                className="rounded-xl bg-[#00653B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#005230] dark:bg-[#B3E2CA] dark:text-[#003820] dark:hover:bg-[#9FD8BC]"
+              >
+                {t.login.smsAllow}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );

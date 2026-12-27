@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import mongoose from "mongoose";
 import { getDatabaseStatus } from "../config/db";
 import { assetUploadMiddleware } from "../middleware/assetUpload";
-import { requireAuth } from "../middleware/auth";
+import { requireAdmin, requireAuth } from "../middleware/auth";
 import { UserAsset, type UserAssetKind } from "../models/UserAsset";
 import {
   CloudinaryConfigurationError,
@@ -63,7 +63,7 @@ router.get("/me", async (req: Request, res: Response) => {
   }
 });
 
-router.put("/me/:kind", assetUploadMiddleware, async (req: Request, res: Response) => {
+router.put("/me/:kind", requireAdmin, assetUploadMiddleware, async (req: Request, res: Response) => {
   if (!isDbReady(res)) return;
 
   const kind = parseKind(String(req.params.kind || ""));
@@ -99,7 +99,7 @@ router.put("/me/:kind", assetUploadMiddleware, async (req: Request, res: Respons
   }
 });
 
-router.delete("/me/:kind", async (req: Request, res: Response) => {
+router.delete("/me/:kind", requireAdmin, async (req: Request, res: Response) => {
   if (!isDbReady(res)) return;
 
   const kind = parseKind(String(req.params.kind || ""));

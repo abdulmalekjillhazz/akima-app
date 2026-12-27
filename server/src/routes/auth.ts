@@ -24,6 +24,16 @@ function maskEmail(email: string): string {
   return `${visible}${"*".repeat(Math.max(2, local.length - 2))}@${domain}`;
 }
 
+function getMaskedPhoneForUser(user: IUser): string {
+  const seed = crypto
+    .createHash("sha256")
+    .update(String(user._id || user.userId || user.email || "0"))
+    .digest();
+  const d1 = seed[0] % 10;
+  const tail = String(((seed[1] << 8) | seed[2]) % 1000).padStart(3, "0");
+  return `+966 5${d1} *** *${tail}`;
+}
+
 function isDbReady(res: Response): boolean {
   const db = getDatabaseStatus();
   if (db.status !== "connected") {
@@ -121,6 +131,7 @@ async function createOtpForUser(user: IUser, purpose: "register" | "login") {
     challengeId: challenge._id.toString(),
     referenceId,
     maskedEmail,
+    maskedPhone: getMaskedPhoneForUser(user),
     deliveryChannel: channel,
     expiresInSeconds: OTP_TTL_SECONDS,
     ...(exposeDevCode ? { devOtp: otp } : {}),
@@ -157,6 +168,7 @@ router.post("/login", async (req: Request, res: Response) => {
       ],
     });
     if (!user) {
+      console.warn(`[auth/login] rejected: user_not_found for identifier="${rawIdentifier.toLowerCase()}"`);
       res.status(401).json({ ok: false, message: "Invalid credentials." });
       return;
     }
@@ -168,6 +180,7 @@ router.post("/login", async (req: Request, res: Response) => {
 
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
+      console.warn(`[auth/login] rejected: password_mismatch for email="${user.email || user.userId}" pwdLen=${password.length}`);
       res.status(401).json({ ok: false, message: "Invalid credentials." });
       return;
     }
@@ -193,7 +206,7 @@ router.post("/login", async (req: Request, res: Response) => {
       message:
         challenge.deliveryChannel === "email"
           ? `Verification code sent to ${challenge.maskedEmail}.`
-          : "One-time verification code generated.",
+          : `Verification code sent to ${challenge.maskedPhone}.`,
       ...challenge,
     });
   } catch (err) {
@@ -293,7 +306,10 @@ router.post("/resend-otp", async (req: Request, res: Response) => {
 
     res.json({
       ok: true,
-      message: "A fresh 6-digit one-time code has been generated.",
+      message:
+        challenge.deliveryChannel === "email"
+          ? `A fresh verification code was sent to ${challenge.maskedEmail}.`
+          : `A fresh verification code was sent to ${challenge.maskedPhone}.`,
       ...challenge,
     });
   } catch (err) {

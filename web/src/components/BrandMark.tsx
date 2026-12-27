@@ -2,19 +2,40 @@ import React from "react";
 import { PalmMark } from "./PalmMark";
 
 /**
- * Single centralized branding configuration for Header, Login, and Portal titles.
- * Keep null during development/testing to show clean original geometric placeholder marks.
- * Later, place your authorized assets inside `web/public/brand/` and set their paths below.
+ * Single centralized branding configuration for Header, Login, Splash, Loader, and Watermarks.
+ * Shared brand assets for headers, splash screens, loaders, and card watermarks.
  */
 export const BRAND_CONFIG = {
-  nameEn: "Abdul",
-  nameAr: "عبدول",
-  primaryLogoSrc: null as string | null,
-  secondaryLogoSrc: null as string | null,
+  nameEn: "Absher",
+  nameAr: "أبشر",
+  primaryLogoSrc: "/absher/images/absher_logo.png" as string | null,
+  secondaryLogoSrc: "/absher/images/ministry_logo.png" as string | null,
 };
 
-/** Original geometric vertical-bar emblem placeholder (left slot) */
-function PlaceholderWordmarkSvg({ className }: { className?: string }) {
+/** Original geometric vertical-bar emblem placeholder (left slot, splash & loader) */
+export function BrandMarkIcon({
+  className = "h-12 w-10",
+  brandName = BRAND_CONFIG.nameEn,
+  lightOnDarkBackground = false,
+}: {
+  className?: string;
+  brandName?: string;
+  lightOnDarkBackground?: boolean;
+}) {
+  if (BRAND_CONFIG.primaryLogoSrc) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={BRAND_CONFIG.primaryLogoSrc}
+        alt={brandName}
+        className={`${className} object-contain ${
+          lightOnDarkBackground
+            ? "brightness-0 invert"
+            : "dark:brightness-0 dark:invert"
+        }`}
+      />
+    );
+  }
   return (
     <svg
       viewBox="0 0 40 48"
@@ -30,6 +51,22 @@ function PlaceholderWordmarkSvg({ className }: { className?: string }) {
       <circle cx="20.1" cy="43" r="2.3" />
     </svg>
   );
+}
+
+/** Original circular watermark placeholder (for ID/License cards, swappable via BRAND_CONFIG) */
+export function BrandSealWatermark({ className }: { className?: string }) {
+  if (BRAND_CONFIG.secondaryLogoSrc) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={BRAND_CONFIG.secondaryLogoSrc}
+        alt=""
+        aria-hidden="true"
+        className={`${className} object-contain opacity-25 dark:brightness-0 dark:invert`}
+      />
+    );
+  }
+  return <PalmMark className={className} />;
 }
 
 /** Original circular company seal placeholder using PalmMark (right slot) */
@@ -67,9 +104,11 @@ function PlaceholderSealSvg({ className }: { className?: string }) {
 export function BrandHeaderLogos({
   variant = "header",
   brandName = BRAND_CONFIG.nameEn,
+  lightOnDarkBackground = false,
 }: {
   variant?: "header" | "login";
   brandName?: string;
+  lightOnDarkBackground?: boolean;
 }) {
   const isLogin = variant === "login";
   const primarySize = isLogin ? "h-[62px] w-auto" : "h-8 w-auto";
@@ -81,18 +120,11 @@ export function BrandHeaderLogos({
         isLogin ? "h-[68px] gap-5" : "gap-2.5"
       }`}
     >
-      {BRAND_CONFIG.primaryLogoSrc ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={BRAND_CONFIG.primaryLogoSrc}
-          alt={brandName}
-          className={`${primarySize} object-contain ${
-            isLogin ? "" : "dark:brightness-0 dark:invert"
-          }`}
-        />
-      ) : (
-        <PlaceholderWordmarkSvg className={primarySize} />
-      )}
+      <BrandMarkIcon
+        className={primarySize}
+        brandName={brandName}
+        lightOnDarkBackground={lightOnDarkBackground}
+      />
 
       {BRAND_CONFIG.secondaryLogoSrc ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -100,7 +132,9 @@ export function BrandHeaderLogos({
           src={BRAND_CONFIG.secondaryLogoSrc}
           alt={`${brandName} seal`}
           className={`${sealSize} object-contain ${
-            isLogin ? "" : "dark:brightness-0 dark:invert"
+            lightOnDarkBackground
+              ? "brightness-0 invert"
+              : "dark:brightness-0 dark:invert"
           }`}
         />
       ) : (

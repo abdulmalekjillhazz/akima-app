@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCircle2, Clock, Loader2, LogIn, ShieldCheck } from "lucide-react";
+import { Bell, CheckCircle2, Clock, Info, LogIn, MoreHorizontal, ShieldCheck, X } from "lucide-react";
 import {
   fetchDirectoryRecords,
   fetchMyServices,
@@ -12,6 +12,7 @@ import {
 import { getAuthToken } from "@/lib/storage";
 import { useLang } from "@/components/LanguageContext";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
+import { BrandLoader } from "@/components/BrandLoader";
 
 interface ActivityNotice {
   id: string;
@@ -88,11 +89,7 @@ export default function NotificationsPage() {
   }, [loadFeed]);
 
   if (loading) {
-    return (
-      <div className="flex min-h-[35vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#0B6E4F] dark:text-[#7DD3AC]" />
-      </div>
-    );
+    return <BrandLoader label={t.login.loadingInfo} />;
   }
 
   if (!hasToken) {
@@ -116,17 +113,27 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div className="aero-pattern rounded-3xl bg-[#0B6E4F] p-6 text-white shadow-sm dark:bg-[#09593F]">
+    <div className="mx-auto max-w-lg space-y-4">
+      {/* Dedicated Video Header: X Inbox ... (02:18–02:24) */}
+      <div className="sticky top-0 z-20 -mx-4 -mt-5 flex items-center justify-between bg-[#F4F6F8] px-4 py-3.5 text-slate-900 dark:bg-[#191919] dark:text-white">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15">
-            <ApkAssetIcon name="bell.svg" size={20} className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold">Inbox</h1>
-            <p className="mt-0.5 text-xs text-emerald-100">{t.notifications.subtitle}</p>
-          </div>
+          <Link
+            href="/"
+            aria-label={t.login.back}
+            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            <X className="h-5 w-5" />
+          </Link>
+          <h1 className="font-ui-oblique text-[18px] font-bold">Inbox</h1>
         </div>
+        <button
+          type="button"
+          onClick={() => void loadFeed()}
+          aria-label="Refresh inbox"
+          className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+        >
+          <MoreHorizontal className="h-5 w-5" />
+        </button>
       </div>
 
       {/* Inbox two-tab bar matching video 02:18–02:23 */}
@@ -134,9 +141,9 @@ export default function NotificationsPage() {
         <button
           type="button"
           onClick={() => setActiveTab("notifications")}
-          className={`border-b-2 py-2.5 text-sm font-semibold transition ${
+          className={`font-ui-oblique border-b-2 py-3 text-sm font-semibold transition ${
             activeTab === "notifications"
-              ? "border-[#006B44] text-[#006B44] dark:border-[#7DD3AC] dark:text-[#7DD3AC]"
+              ? "border-[#00653B] text-[#00653B] dark:border-[#B3E2CA] dark:text-[#B3E2CA]"
               : "border-transparent text-slate-500 dark:text-slate-400"
           }`}
         >
@@ -145,9 +152,9 @@ export default function NotificationsPage() {
         <button
           type="button"
           onClick={() => setActiveTab("announcements")}
-          className={`border-b-2 py-2.5 text-sm font-semibold transition ${
+          className={`font-ui-oblique border-b-2 py-3 text-sm font-semibold transition ${
             activeTab === "announcements"
-              ? "border-[#006B44] text-[#006B44] dark:border-[#7DD3AC] dark:text-[#7DD3AC]"
+              ? "border-[#00653B] text-[#00653B] dark:border-[#B3E2CA] dark:text-[#B3E2CA]"
               : "border-transparent text-slate-500 dark:text-slate-400"
           }`}
         >
@@ -156,12 +163,12 @@ export default function NotificationsPage() {
       </div>
 
       {activeTab === "announcements" ? (
-        <div className="rounded-2xl bg-white p-10 text-center shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:bg-[#242827]">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DFF0E7] text-[#006B44] dark:bg-[#171A19] dark:text-[#7DD3AC]">
-            <Bell className="h-6 w-6" />
+        <div className="flex min-h-[42vh] flex-col items-center justify-center px-4 text-center">
+          <div className="mb-3 text-slate-400 dark:text-white/85">
+            <Bell className="h-11 w-11" />
           </div>
-          <p className="text-sm font-bold text-slate-900 dark:text-white">No Announcements</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-[16px] font-extrabold text-slate-900 dark:text-white">No Announcements</p>
+          <p className="font-ui-oblique mt-1.5 max-w-xs text-xs text-slate-500 dark:text-slate-300">
             You&apos;re all caught up. Once you have new announcements, they will display here.
           </p>
         </div>
@@ -175,8 +182,39 @@ export default function NotificationsPage() {
       )}
 
       {!error && notices.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#242827] dark:text-slate-400">
-          {t.notifications.empty}
+        <div className="space-y-4">
+          <div className="rounded-[16px] bg-white p-4 shadow-sm dark:bg-[#313235]">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-[#5BA4E5] dark:bg-[#233240] dark:text-[#82C4FA]">
+                <Info className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-ui-oblique text-[14.5px] font-bold text-slate-900 dark:text-white">
+                  Get Important Updates
+                </div>
+                <p className="font-ui-oblique mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-300">
+                  We&apos;ll notify you about due dates, appointments and items you need to action.
+                </p>
+                <div className="mt-2.5 flex justify-end">
+                  <Link
+                    href="/other#settings"
+                    className="font-ui-oblique text-xs font-semibold text-[#00653B] dark:text-[#B3E2CA]"
+                  >
+                    Turn On Notifications
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="flex min-h-[28vh] flex-col items-center justify-center px-4 text-center">
+            <div className="mb-3 text-slate-400 dark:text-white/85">
+              <Bell className="h-10 w-10" />
+            </div>
+            <p className="text-[16px] font-extrabold text-slate-900 dark:text-white">No Notifications</p>
+            <p className="font-ui-oblique mt-1.5 max-w-xs text-xs text-slate-500 dark:text-slate-300">
+              {t.notifications.empty}
+            </p>
+          </div>
         </div>
       ) : !error ? (
         <div className="space-y-2.5">
@@ -184,7 +222,7 @@ export default function NotificationsPage() {
             <Link
               key={item.id}
               href={item.href}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-[#0B6E4F]/40 dark:border-white/10 dark:bg-[#242827]"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm transition hover:ring-2 hover:ring-[#00653B]/25 dark:bg-[#313235]"
             >
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B6E4F]/10 text-[#0B6E4F] dark:bg-[#7DD3AC]/15 dark:text-[#7DD3AC]">

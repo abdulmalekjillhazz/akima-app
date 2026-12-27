@@ -49,12 +49,12 @@ router.get("/verify", async (req: Request, res: Response) => {
 
     res.json({
       ok: true,
-      valid: user.isVerified,
+      valid: user.isVerified && !user.isSuspended,
       pass: {
         passCode: user.passCode,
         holderName: user.fullName,
         role: user.role,
-        isVerified: user.isVerified,
+        isVerified: user.isVerified && !user.isSuspended,
         activeServicesCount,
         issuedAt: user.createdAt,
       },

@@ -211,7 +211,7 @@ export async function sendUserAssetContent(
 
   let response: globalThis.Response;
   try {
-    response = await fetch(downloadUrl, { signal: AbortSignal.timeout(20_000) });
+    response = await fetch(downloadUrl, { signal: AbortSignal.timeout(45_000) });
   } catch {
     console.error("[assets/content] Cloudinary image retrieval failed.");
     res.status(502).json({ ok: false, message: "Unable to retrieve image from Cloudinary." });
@@ -224,25 +224,30 @@ export async function sendUserAssetContent(
     return;
   }
 
+  let content: Buffer;
   try {
-    const content = Buffer.from(await response.arrayBuffer());
-    if (content.length > MAX_ASSET_BYTES) {
-      res.status(502).json({ ok: false, message: "Stored image exceeds the allowed size." });
-      return;
+    content = Buffer.from(await response.arrayBuffer());
+  } catch (err) {
+    console.error("[assets/content] Cloudinary response could not be read:", err instanceof Error ? err.message : err);
+    if (!res.headersSent) {
+      res.status(502).json({ ok: false, message: "Unable to retrieve image from Cloudinary." });
     }
-
-    const filename = asset.originalName.replace(/["\r\n]/g, "_");
-    res
-      .status(200)
-      .set({
-        "Cache-Control": "private, no-store",
-        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
-        "Content-Type": asset.mimeType,
-        "X-Content-Type-Options": "nosniff",
-      })
-      .send(content);
-  } catch {
-    console.error("[assets/content] Cloudinary response could not be read.");
-    res.status(502).json({ ok: false, message: "Unable to retrieve image from Cloudinary." });
+    return;
   }
+
+  if (content.length > MAX_ASSET_BYTES) {
+    res.status(502).json({ ok: false, message: "Stored image exceeds the allowed size." });
+    return;
+  }
+
+  const filename = asset.originalName.replace(/["\r\n]/g, "_");
+  res
+    .status(200)
+    .set({
+      "Cache-Control": "private, no-store",
+      "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
+      "Content-Type": asset.mimeType,
+      "X-Content-Type-Options": "nosniff",
+    })
+    .send(content);
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -20,6 +19,7 @@ import { getAuthToken, getStoredUser } from "@/lib/storage";
 import { loadEncryptedPassFromVault, saveEncryptedPassToVault } from "@/lib/secureCache";
 import { QrPreview } from "@/components/QrPreview";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
+import { BrandMarkIcon, BrandSealWatermark } from "@/components/BrandMark";
 import { useLang } from "@/components/LanguageContext";
 
 export default function PassPage() {
@@ -130,27 +130,15 @@ export default function PassPage() {
 
       {cardSide === "front" ? (
         <div className="company-id-card relative overflow-hidden rounded-3xl border border-amber-900/15 p-6 shadow-md dark:border-white/10">
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.07]">
-            <Image
-              src="/absher/images/ministry_logo.png"
-              alt=""
-              width={208}
-              height={208}
-              className="h-52 w-52 object-contain"
-            />
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.09]">
+            <BrandSealWatermark className="h-52 w-52 text-[#00653B] dark:text-[#7DD3AC]" />
           </div>
 
           <div className="relative z-10 space-y-5">
             <div className="flex items-center justify-between border-b border-amber-900/10 pb-3 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <Image
-                  src="/absher/images/ministry_logo.png"
-                  alt=""
-                  width={24}
-                  height={24}
-                  className="h-6 w-6 object-contain"
-                />
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0B6E4F] dark:text-[#7DD3AC]">
+                <BrandMarkIcon className="h-6 w-5 text-[#00653B] dark:text-[#7DD3AC]" brandName={t.brandName} />
+                <span className="text-xs font-bold uppercase tracking-wider text-[#00653B] dark:text-[#7DD3AC]">
                   {t.home.companyCardHeader}
                 </span>
               </div>
@@ -220,13 +208,7 @@ export default function PassPage() {
           <div className="aero-pattern bg-[#0B6E4F] p-6 text-white dark:bg-[#09593F]">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-100">
-                <Image
-                  src="/absher/images/ministry_logo.png"
-                  alt=""
-                  width={20}
-                  height={20}
-                  className="h-5 w-5 object-contain"
-                />
+                <BrandMarkIcon className="h-5 w-4 text-white" brandName={t.brandName} />
                 {t.pass.title}
               </span>
               {pass.isVerified && (

@@ -29,7 +29,9 @@ import type { AeroUser } from "@/lib/api";
 import { BiometricLockGate } from "./BiometricLockGate";
 import { useLang } from "./LanguageContext";
 import { BrandHeaderLogos } from "./BrandMark";
+import { BrandLoader } from "./BrandLoader";
 import {
+  ChatSparkleIcon,
   NavFamilyIcon,
   NavHomeIcon,
   NavOtherIcon,
@@ -42,15 +44,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isLoginPage = pathname === "/login";
   const router = useRouter();
   const { lang, toggleLang, t } = useLang();
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(true);
   const [user, setUser] = useState<AeroUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
+  const [isSettingsHash, setIsSettingsHash] = useState(false);
   const [locked, setLocked] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
 
   useEffect(() => {
+    const syncHash = () => {
+      setIsSettingsHash(window.location.hash === "#settings");
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    window.addEventListener("aerodesk-hash-sync", syncHash);
+    return () => {
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("aerodesk-hash-sync", syncHash);
+    };
+  }, [pathname]);
+
+  const isModalRoute =
+    pathname === "/notifications" || (pathname === "/other" && isSettingsHash);
+  const hasCustomHeader = pathname === "/profile" || isModalRoute;
+  const showMainTabFab =
+    !isModalRoute &&
+    ["/", "/dashboard", "/family", "/workers", "/other"].includes(pathname);
+
+  useEffect(() => {
+    const shown = sessionStorage.getItem("portal_splash_seen") === "1";
+    if (shown) {
+      setSplashDone(true);
+    } else {
+      const t = setTimeout(() => {
+        sessionStorage.setItem("portal_splash_seen", "1");
+        setSplashDone(true);
+      }, 650);
+      return () => clearTimeout(t);
+    }
+  }, []);
+
+  useEffect(() => {
     const saved = localStorage.getItem("aerodesk_theme");
-    const isDark = saved === "dark";
+    const isDark = saved !== "light";
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
     void syncNativeStatusBar(isDark);
@@ -74,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     syncUser();
     const syncTheme = () => {
-      const nextDark = localStorage.getItem("aerodesk_theme") === "dark";
+      const nextDark = localStorage.getItem("aerodesk_theme") !== "light";
       setDark(nextDark);
       document.documentElement.classList.toggle("dark", nextDark);
       void syncNativeStatusBar(nextDark);
@@ -212,12 +249,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Brand row matching video header (#00653B green on Home) */}
-      {!isLoginPage && isAuthorizedRoute && <header
+      {/* Brand row matching video header (#00653B green on Home, #191919 dark on inner tabs) */}
+      {!isLoginPage && !hasCustomHeader && isAuthorizedRoute && <header
         className={`sticky top-0 z-20 ${
           pathname === "/"
             ? "bg-[#00653B] text-white"
-            : "bg-white text-[#00653B] dark:bg-[#191919] dark:text-[#B3E2CA]"
+            : "bg-white text-[#00653B] dark:bg-[#191919] dark:text-white"
         }`}
       >
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -226,7 +263,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label={t.nav.overview}
             className="flex items-center gap-2 font-bold tracking-tight"
           >
-            <BrandHeaderLogos variant="header" brandName={t.brandName} />
+            <BrandHeaderLogos
+              variant="header"
+              brandName={t.brandName}
+              lightOnDarkBackground={pathname === "/"}
+            />
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex">
@@ -254,41 +295,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="flex items-center gap-1.5">
-            <Link
-              href="/dashboard"
-              aria-label={t.home.serviceSearch}
-              className="rounded-xl p-2 text-[#006B44] transition hover:bg-emerald-50 dark:text-[#C6F1E4] dark:hover:bg-white/10"
-            >
-              <Search className="h-5 w-5 stroke-[1.75]" />
-            </Link>
-
+          <div className="flex items-center gap-1">
             {user?.role === "admin" && (
               <Link
                 href="/admin"
                 title={t.nav.admin}
-                className={`hidden items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition sm:inline-flex ${
+                className={`hidden items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition lg:inline-flex ${
                   pathname === "/admin"
-                    ? "bg-[#006B44] text-white"
-                    : "bg-[#006B44]/10 text-[#006B44] hover:bg-[#006B44]/20 dark:bg-[#7DD3AC]/15 dark:text-[#7DD3AC]"
+                    ? "bg-white text-[#006B44]"
+                    : pathname === "/"
+                      ? "bg-white/15 text-white hover:bg-white/25"
+                      : "bg-[#006B44]/10 text-[#006B44] hover:bg-[#006B44]/20 dark:bg-[#7DD3AC]/15 dark:text-[#7DD3AC]"
                 }`}
               >
                 <Shield className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{t.nav.admin}</span>
+                <span>{t.nav.admin}</span>
               </Link>
             )}
 
-            <Link
-              href="/dashboard"
-              aria-label={t.dashboard.searchByService}
-              className={`rounded-xl p-2 transition ${
-                pathname === "/"
-                  ? "text-white hover:bg-white/15"
-                  : "text-[#006B44] hover:bg-emerald-50 dark:text-[#C6F1E4] dark:hover:bg-white/10"
-              }`}
-            >
-              <Search className="h-5 w-5 stroke-[1.75]" />
-            </Link>
+            {pathname === "/" && (
+              <Link
+                href="/dashboard"
+                aria-label={t.dashboard.searchByService}
+                className="rounded-xl p-2 text-white transition hover:bg-white/15"
+              >
+                <Search className="h-[22px] w-[22px] stroke-[1.75]" />
+              </Link>
+            )}
 
             <Link
               href="/other#settings"
@@ -296,10 +329,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={`rounded-xl p-2 transition ${
                 pathname === "/"
                   ? "text-white hover:bg-white/15"
-                  : "text-[#006B44] hover:bg-emerald-50 dark:text-[#C6F1E4] dark:hover:bg-white/10"
+                  : "text-[#00653B] hover:bg-emerald-50 dark:text-white dark:hover:bg-white/10"
               }`}
             >
-              <Settings className="h-5 w-5 stroke-[1.75]" />
+              <Settings className="h-[22px] w-[22px] stroke-[1.75]" />
             </Link>
 
             <Link
@@ -310,17 +343,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   ? "bg-[#006B44] text-white"
                   : pathname === "/"
                     ? "text-white hover:bg-white/15"
-                    : "text-[#006B44] hover:bg-emerald-50 dark:text-[#C6F1E4] dark:hover:bg-white/10"
+                    : "text-[#00653B] hover:bg-emerald-50 dark:text-white dark:hover:bg-white/10"
               }`}
             >
-              <Bell className="h-5 w-5 stroke-[1.75]" />
+              <Bell className="h-[22px] w-[22px] stroke-[1.75]" />
             </Link>
 
             <button
               type="button"
               onClick={toggleLang}
               aria-label="Switch language"
-              className="hidden sm:inline-flex items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-[#006B44] transition hover:bg-slate-200 dark:bg-white/10 dark:text-[#7DD3AC]"
+              className="hidden lg:inline-flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1.5 text-xs font-semibold transition hover:bg-white/25"
             >
               <Languages className="h-3.5 w-3.5" />
               <span>{lang === "en" ? "العربية" : "EN"}</span>
@@ -331,7 +364,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setLocked(true)}
                 title="Lock"
-                className="hidden rounded-xl p-2 text-[#006B44] transition hover:bg-emerald-50 dark:text-[#7DD3AC] dark:hover:bg-white/10 sm:inline-flex"
+                className="hidden rounded-xl p-2 transition hover:bg-white/15 lg:inline-flex"
               >
                 <Lock className="h-4 w-4" />
               </button>
@@ -342,7 +375,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={handleLogout}
                 title="Sign Out"
-                className="hidden sm:inline-flex items-center gap-1 rounded-xl bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+                className="hidden lg:inline-flex items-center gap-1 rounded-xl bg-rose-500/20 px-2.5 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/30"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -352,7 +385,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle dark mode"
-              className="hidden sm:inline-flex rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+              className="hidden lg:inline-flex rounded-xl p-2 transition hover:bg-white/15"
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -360,32 +393,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>}
 
+      {!splashDone && (
+        <BrandLoader
+          fullScreen
+          label=""
+          footerBrand={t.brandName.toUpperCase()}
+        />
+      )}
+
       <main
         className={
           isLoginPage
             ? "min-h-screen w-full"
-            : `min-h-screen mx-auto max-w-5xl px-4 pb-24 pt-5 ${
-                pathname === "/" || pathname === "/dashboard"
-                  ? "bg-white dark:bg-[#191919]"
-                  : ""
-              }`
+            : "min-h-screen mx-auto max-w-5xl bg-[#F4F6F8] px-4 pb-24 pt-5 dark:bg-[#191919]"
         }
       >
         {canRenderPage ? (
           children
         ) : (
-          <div
-            role="status"
-            className="flex min-h-[70vh] items-center justify-center text-sm text-slate-500 dark:text-slate-400"
-          >
-            {t.common.loading}
-          </div>
+          <BrandLoader fullScreen label={t.login.loadingInfo} />
         )}
       </main>
 
+      {/* Floating Mint Chat FAB across the 5 main tabs matching video 01:01–02:17 */}
+      {!isLoginPage && isAuthorizedRoute && showMainTabFab && (
+        <Link
+          href="/dashboard"
+          aria-label={t.home.qaReportTitle}
+          className="fixed bottom-20 end-4 z-20 flex h-13 w-13 items-center justify-center rounded-full bg-[#B3E2CA] text-[#00653B] shadow-lg transition hover:scale-105 hover:bg-[#9FD8BC]"
+        >
+          <ChatSparkleIcon className="h-7 w-7" />
+        </Link>
+      )}
+
       {/* Mobile & web 5-tab bottom navigation bar: Home | Services | Family | Workers | Other */}
-      {!isLoginPage && isAuthorizedRoute && (
-        <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-[#484C50] dark:bg-[#414244]">
+      {!isLoginPage && !isModalRoute && isAuthorizedRoute && (
+        <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-white/5 dark:bg-[#414244]">
           <div className="mx-auto flex max-w-5xl">
             {navItems.map((item) => {
               const active = isNavActive(item);
@@ -401,7 +444,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   }`}
                 >
                   <Icon className="h-6 w-6" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="font-ui-oblique truncate">{item.label}</span>
                 </Link>
               );
             })}

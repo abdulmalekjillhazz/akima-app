@@ -24,6 +24,7 @@ import {
 import { clearAuthSession, getAuthToken, getStoredUser, updateStoredUser } from "@/lib/storage";
 import { useLang } from "@/components/LanguageContext";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
+import { BrandLoader } from "@/components/BrandLoader";
 
 const STATUS_BADGE: Record<ServiceStatus, string> = {
   pending: "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300",
@@ -155,6 +156,11 @@ export default function DashboardPage() {
     renderIcon: () => React.ReactNode;
   }[] = [
     {
+      type: "address_update",
+      title: t.home.qaTravelTitle,
+      renderIcon: () => <ApkAssetIcon name="travel.svg" size={40} className="h-10 w-10" />,
+    },
+    {
       type: "certificate_issue",
       title: t.dashboard.catalogueServices.registerNewborn,
       renderIcon: () => <ApkAssetIcon name="newborn.svg" size={40} className="h-10 w-10" />,
@@ -175,19 +181,14 @@ export default function DashboardPage() {
       renderIcon: () => <ApkAssetIcon name="fingerprint.svg" size={40} className="h-10 w-10" />,
     },
     {
-      type: "address_update",
-      title: t.dashboard.catalogueServices.updateResident,
-      renderIcon: () => <ApkAssetIcon name="photo_card.svg" size={40} className="h-10 w-10" />,
+      type: "gate_assistance",
+      title: t.dashboard.catalogueServices.updateResidentPhoto,
+      renderIcon: () => <ApkAssetIcon name="qa_photo.svg" size={40} className="h-10 w-10" />,
     },
     {
       type: "support_ticket",
       title: t.dashboard.catalogueServices.reportMinorAccident,
       renderIcon: () => <ApkAssetIcon name="report_accident.svg" size={40} className="h-10 w-10" />,
-    },
-    {
-      type: "gate_assistance",
-      title: t.dashboard.catalogueServices.updateResidentPhoto,
-      renderIcon: () => <ApkAssetIcon name="qa_photo.svg" size={40} className="h-10 w-10" />,
     },
     {
       type: "travel_permit",
@@ -202,25 +203,19 @@ export default function DashboardPage() {
   );
 
   if (loading) {
-    return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#006B44] dark:text-[#7DD3AC]" />
-      </div>
-    );
+    return <BrandLoader label={t.login.loadingInfo} />;
   }
 
   return (
     <div className="mx-auto max-w-lg space-y-5">
-      <section className="-mx-4 -mt-5 bg-white px-4 pb-4 pt-6 dark:bg-[#191919]">
-        <div className="mx-auto max-w-lg">
-          <h1 className="text-[22px] font-bold text-slate-900 dark:text-white">
-            {t.dashboard.myServicesTitle}
-          </h1>
-        </div>
-      </section>
+      <div className="pt-1">
+        <h1 className="text-[24px] font-extrabold tracking-tight text-slate-900 dark:text-white">
+          {t.dashboard.myServicesTitle}
+        </h1>
+      </div>
 
-      <section className="mx-auto max-w-lg space-y-4 pt-1">
-        <label className="flex h-12 items-center gap-3 rounded-2xl bg-[#F5F6FA] px-4 text-slate-500 dark:bg-[#313235] dark:text-slate-300">
+      <section className="mx-auto max-w-lg space-y-4">
+        <label className="flex h-12 items-center gap-3 rounded-full border border-slate-200/80 bg-white px-4 text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:border-white/5 dark:bg-[#313235] dark:text-slate-300">
           <Search className="h-5 w-5 shrink-0 text-[#00653B] dark:text-[#B3E2CA]" />
           <input
             type="search"
@@ -228,7 +223,7 @@ export default function DashboardPage() {
             onChange={(event) => setSearchQuery(event.target.value)}
             aria-label={t.dashboard.searchByService}
             placeholder={t.dashboard.searchByService}
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
+            className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
           />
         </label>
         <div className="grid grid-cols-2 gap-3.5">
@@ -237,18 +232,18 @@ export default function DashboardPage() {
               key={type}
               type="button"
               onClick={() => selectPublicService(type, title)}
-              className="flex min-h-[114px] flex-col justify-between rounded-2xl border border-slate-100 bg-white p-4 text-start shadow-[0_2px_10px_rgba(0,0,0,0.025)] transition hover:ring-2 hover:ring-[#00653B]/20 active:scale-[0.98] dark:border-[#484C50] dark:bg-[#313235]"
+              className="flex min-h-[118px] flex-col justify-between rounded-[16px] bg-white p-4 text-start shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/25 active:scale-[0.98] dark:bg-[#313235]"
             >
               <div className="text-[#00653B] dark:text-[#B3E2CA]">
                 {renderIcon()}
               </div>
-              <div className="text-[13.5px] font-semibold text-slate-900 dark:text-white">
+              <div className="font-ui-oblique text-[13.5px] font-semibold leading-snug text-slate-900 dark:text-white">
                 {title}
               </div>
             </button>
           ))}
           {visiblePublicCards.length === 0 && (
-            <p className="col-span-2 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="font-ui-oblique col-span-2 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
               {t.dashboard.noServicesMatch}
             </p>
           )}
@@ -262,19 +257,18 @@ export default function DashboardPage() {
       )}
 
       {/* Submitted Requests Tracker */}
-      {user && (
+      {user && services.length > 0 && (
         <section className="space-y-3 pt-1">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[17px] font-bold text-slate-900 dark:text-white">
+        <div className="flex items-center justify-between gap-2 pe-16">
+          <h2 className="text-[16px] font-bold text-slate-900 dark:text-white">
             {t.dashboard.myRequests} ({services.length})
           </h2>
           <button
             type="button"
             onClick={() => openModalForService("support_ticket")}
-            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#006B44] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#005536] active:scale-[0.99]"
+            className="font-ui-oblique inline-flex shrink-0 items-center gap-1 rounded-full bg-[#00653B] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#005230] dark:bg-[#B3E2CA] dark:text-[#003820]"
           >
-            <ApkAssetIcon name="chat_assist.svg" size={14} className="h-3.5 w-3.5" />
-            {t.dashboard.newRequestTitle}
+            + New
           </button>
         </div>
 

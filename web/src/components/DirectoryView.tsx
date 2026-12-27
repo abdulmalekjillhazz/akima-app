@@ -25,6 +25,7 @@ import {
 } from "@/lib/api";
 import { getAuthToken, getStoredUser } from "@/lib/storage";
 import { useLang } from "@/components/LanguageContext";
+import { BrandLoader } from "@/components/BrandLoader";
 
 const STATUS_STYLE: Record<DirectoryStatus, string> = {
   active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300",
@@ -133,11 +134,7 @@ export function DirectoryView({ category }: { category: DirectoryCategory }) {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-[35vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#006B44] dark:text-[#7DD3AC]" />
-      </div>
-    );
+    return <BrandLoader label={t.login.loadingInfo} />;
   }
 
   if (!hasToken) {
@@ -174,41 +171,39 @@ export function DirectoryView({ category }: { category: DirectoryCategory }) {
   );
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:border dark:border-[#484C50] dark:bg-[#313235]">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#00653B]/10 text-[#00653B] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]">
-            <HeaderIcon className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-slate-900 dark:text-white">
-              {isFamily ? t.directory.familyTitle : t.directory.workerTitle}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+    <div className="mx-auto max-w-lg space-y-5">
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <div>
+          <h1 className="text-[24px] font-extrabold tracking-tight text-slate-900 dark:text-white">
+            {isFamily ? t.directory.familyTitle : t.directory.workerTitle}
+          </h1>
+          {items.length > 0 && (
+            <p className="font-ui-oblique mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {t.directory.totalLabel}: {items.length} • {t.directory.activeLabel}: {activeCount} •{" "}
               {t.directory.pendingLabel}: {pendingCount}
             </p>
-          </div>
+          )}
         </div>
 
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#006B44] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#005536]"
+          aria-label={isFamily ? t.directory.addFamilyTitle : t.directory.addWorkerTitle}
+          title={isFamily ? t.directory.addFamilyTitle : t.directory.addWorkerTitle}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-black/5 hover:text-[#00653B] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-[#B3E2CA]"
         >
-          <Plus className="h-3.5 w-3.5" />
-          {isFamily ? t.directory.addFamilyTitle : t.directory.addWorkerTitle}
+          <Plus className="h-4 w-4" />
         </button>
       </div>
 
-      <label className="flex h-12 items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.03)] dark:border-[#484C50] dark:bg-[#313235] dark:text-slate-300">
+      <label className="flex h-12 items-center gap-3 rounded-full border border-slate-200/80 bg-white px-4 text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:border-white/5 dark:bg-[#313235] dark:text-slate-300">
         <Search className="h-5 w-5 shrink-0 text-[#00653B] dark:text-[#B3E2CA]" />
         <input
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by name, ID"
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+          className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
         />
       </label>
 
@@ -219,28 +214,23 @@ export function DirectoryView({ category }: { category: DirectoryCategory }) {
       )}
 
       {filteredItems.length === 0 ? (
-        <div className="rounded-2xl bg-white p-10 text-center shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:border dark:border-[#484C50] dark:bg-[#313235]">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DFF0E7] text-[#00653B] dark:bg-[#191919] dark:text-[#B3E2CA]">
-            <HeaderIcon className="h-7 w-7" />
+        <div className="flex min-h-[42vh] flex-col items-center justify-center px-4 text-center">
+          <div className="mb-4 text-slate-400 dark:text-white/90">
+            <HeaderIcon className="h-14 w-14" />
           </div>
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <h2 className="text-[17px] font-extrabold text-slate-900 dark:text-white">
+            {isFamily ? "No Family Members" : "No Workers"}
+          </h2>
+          <p className="font-ui-oblique mt-1.5 max-w-xs text-[13px] leading-relaxed text-slate-500 dark:text-slate-300">
             {isFamily ? t.directory.emptyFamily : t.directory.emptyWorker}
           </p>
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#006B44] px-4 py-2 text-xs font-semibold text-white hover:bg-[#005536]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {isFamily ? t.directory.addFamilyTitle : t.directory.addWorkerTitle}
-          </button>
         </div>
       ) : (
         <div className="space-y-3">
           {filteredItems.map((rec) => (
             <div
               key={rec.id}
-              className="rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:bg-[#242827]"
+              className="rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:bg-[#313235]"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">

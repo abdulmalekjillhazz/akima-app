@@ -73,6 +73,7 @@ export interface OtpChallengeResponse {
   challengeId: string;
   referenceId?: string;
   maskedEmail?: string;
+  maskedPhone?: string;
   deliveryChannel?: "email" | "notification";
   expiresInSeconds?: number;
   email: string;
@@ -101,6 +102,7 @@ export interface ResendOtpResponse {
   challengeId: string;
   referenceId?: string;
   maskedEmail?: string;
+  maskedPhone?: string;
   deliveryChannel?: "email" | "notification";
   expiresInSeconds?: number;
   message: string;
@@ -343,31 +345,6 @@ export function fetchMyAssets(token: string): Promise<{ ok: boolean; items: User
   return apiRequest<{ ok: boolean; items: UserAssetItem[] }>(
     "/api/assets/me",
     { method: "GET" },
-    token
-  );
-}
-
-export function uploadMyAsset(
-  token: string,
-  kind: UserAssetKind,
-  file: File
-): Promise<{ ok: boolean; asset: UserAssetItem }> {
-  const form = new FormData();
-  form.append("file", file);
-  return apiRequest<{ ok: boolean; asset: UserAssetItem }>(
-    `/api/assets/me/${encodeURIComponent(kind)}`,
-    { method: "PUT", body: form },
-    token
-  );
-}
-
-export function deleteMyAsset(
-  token: string,
-  kind: UserAssetKind
-): Promise<{ ok: boolean; deletedKind: UserAssetKind }> {
-  return apiRequest<{ ok: boolean; deletedKind: UserAssetKind }>(
-    `/api/assets/me/${encodeURIComponent(kind)}`,
-    { method: "DELETE" },
     token
   );
 }

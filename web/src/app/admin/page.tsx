@@ -8,15 +8,21 @@ import {
   ClipboardList,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   FileImage,
   ImagePlus,
   Loader2,
   Lock,
   MapPin,
   Plus,
+  RefreshCw,
+  Save,
+  Server,
   Shield,
   Trash2,
   UserPlus,
+  UserRound,
   Users,
   XCircle,
 } from "lucide-react";
@@ -37,6 +43,7 @@ import {
   fetchAdminOverview,
   fetchAdminServices,
   fetchAdminUsers,
+  fetchApiHealth,
   fetchLocations,
   type AdminDirectoryItem,
   type AdminAssetItem,
@@ -49,7 +56,12 @@ import {
   type UserAssetKind,
   type UserProfileDetails,
 } from "@/lib/api";
-import { getAuthToken, getStoredUser } from "@/lib/storage";
+import {
+  getAuthToken,
+  getCustomApiUrl,
+  getStoredUser,
+  setCustomApiUrl,
+} from "@/lib/storage";
 import { useLang } from "@/components/LanguageContext";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
 
@@ -71,6 +83,7 @@ export default function AdminControlPanelPage() {
   const [assets, setAssets] = useState<AdminAssetItem[]>([]);
   const [assetTargetUserId, setAssetTargetUserId] = useState("");
   const [assetTargetKind, setAssetTargetKind] = useState<UserAssetKind>("id-card");
+  const [assetFilterUserId, setAssetFilterUserId] = useState("all");
   const [assetBusy, setAssetBusy] = useState<string | null>(null);
 
   // Create User form state
@@ -78,6 +91,7 @@ export default function AdminControlPanelPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
   const [role, setRole] = useState<"traveler" | "crew" | "admin">("traveler");
   const [creatingUser, setCreatingUser] = useState(false);
   const [editingCredentialsFor, setEditingCredentialsFor] = useState<string | null>(null);
@@ -85,8 +99,24 @@ export default function AdminControlPanelPage() {
   const [editedFullName, setEditedFullName] = useState("");
   const [editedEmail, setEditedEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showEditPassword, setShowEditPassword] = useState(false);
   const [editedDetails, setEditedDetails] = useState<UserProfileDetails>({});
   const [savingCredentials, setSavingCredentials] = useState(false);
+
+  const generateQuickUserId = () => {
+    const suffix = Math.floor(10000000 + Math.random() * 90000000);
+    setUserId(`26${suffix}`);
+  };
+
+  const generateQuickPassword = () => {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    let generated = "Ab#";
+    for (let i = 0; i < 7; i++) {
+      generated += chars[Math.floor(Math.random() * chars.length)];
+    }
+    setPassword(generated);
+    setShowCreatePassword(true);
+  };
 
   // Add Desk form state
   const [deskCode, setDeskCode] = useState("");
@@ -95,6 +125,12 @@ export default function AdminControlPanelPage() {
   const [deskTerminal, setDeskTerminal] = useState("");
   const [deskHours, setDeskHours] = useState("24/7");
   const [creatingDesk, setCreatingDesk] = useState(false);
+
+  // Admin-only Server Connection configuration
+  const [serverOpen, setServerOpen] = useState(false);
+  const [customApiInput, setCustomApiInput] = useState("");
+  const [serverStatus, setServerStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [testingServer, setTestingServer] = useState(false);
 
   const loadAll = useCallback(async () => {
     const token = getAuthToken();
@@ -131,8 +167,36 @@ export default function AdminControlPanelPage() {
   }, []);
 
   useEffect(() => {
+    setCustomApiInput(getCustomApiUrl() || "");
     void loadAll();
   }, [loadAll]);
+
+  const handleSaveServerUrl = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCustomApiUrl(customApiInput);
+    setTestingServer(true);
+    setServerStatus(null);
+    try {
+      const health = await fetchApiHealth();
+      setServerStatus({
+        ok: true,
+        text: `Connected (${health.database.status})`,
+      });
+    } catch (err) {
+      setServerStatus({
+        ok: false,
+        text: err instanceof Error ? err.message : "Unable to reach server.",
+      });
+    } finally {
+      setTestingServer(false);
+    }
+  };
+
+  const handleResetServerUrl = () => {
+    setCustomApiInput("");
+    setCustomApiUrl("");
+    setServerStatus({ ok: true, text: "Reset to default server URL." });
+  };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,6 +234,7 @@ export default function AdminControlPanelPage() {
     setEditedFullName(target.fullName);
     setEditedEmail(target.email);
     setNewPassword("");
+    setShowEditPassword(false);
     setEditedDetails(target.details || {});
     setError(null);
     setNotice(null);
@@ -483,17 +548,31 @@ export default function AdminControlPanelPage() {
         <div className="grid gap-6 lg:grid-cols-5">
           <form
             onSubmit={handleCreateUser}
-            className="space-y-3.5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-2 dark:border-white/10 dark:bg-[#242827]"
+            className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-2 dark:border-white/10 dark:bg-[#313235]"
           >
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <UserPlus className="h-4 w-4 text-[#0B6E4F] dark:text-[#7DD3AC]" />
-              {t.admin.createUserTitle}
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <UserPlus className="h-4 w-4 text-[#00653B] dark:text-[#B3E2CA]" />
+                {t.admin.createUserTitle}
+              </h2>
+              <span className="rounded-full bg-[#00653B]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#00653B] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]">
+                Admin Only
+              </span>
+            </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                {t.admin.userIdLabel}
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {t.admin.userIdLabel} *
+                </label>
+                <button
+                  type="button"
+                  onClick={generateQuickUserId}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00653B] hover:underline dark:text-[#B3E2CA]"
+                >
+                  <RefreshCw className="h-3 w-3" /> Auto ID
+                </button>
+              </div>
               <input
                 type="text"
                 dir="ltr"
@@ -503,9 +582,9 @@ export default function AdminControlPanelPage() {
                 maxLength={32}
                 pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}"
                 value={userId}
-                onChange={(e) => setUserId(e.target.value)}
+                onChange={(e) => setUserId(e.target.value.replace(/\s+/g, ""))}
                 placeholder={t.admin.userIdPlaceholder}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0B6E4F] dark:border-white/10 dark:bg-[#171A19]"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
               />
             </div>
 
@@ -517,60 +596,86 @@ export default function AdminControlPanelPage() {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0B6E4F] dark:border-white/10 dark:bg-[#171A19]"
+                placeholder="e.g. MD SAJIB MIEA"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                {t.admin.emailOptionalLabel}
-              </label>
-              <input
-                type="email"
-                dir="ltr"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0B6E4F] dark:border-white/10 dark:bg-[#171A19]"
-              />
-              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                {t.admin.passwordOnlyNote}
-              </p>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {t.admin.passwordLabel} *
+                </label>
+                <button
+                  type="button"
+                  onClick={generateQuickPassword}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00653B] hover:underline dark:text-[#B3E2CA]"
+                >
+                  <RefreshCw className="h-3 w-3" /> Generate
+                </button>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#00653B] dark:border-white/10 dark:bg-[#191919] dark:focus-within:border-[#7DD3AC]">
+                <input
+                  type={showCreatePassword ? "text" : "password"}
+                  dir="ltr"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min 8 characters"
+                  className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCreatePassword((v) => !v)}
+                  aria-label={showCreatePassword ? "Hide password" : "Show password"}
+                  className="shrink-0 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                >
+                  {showCreatePassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                {t.admin.passwordLabel}
-              </label>
-              <input
-                type="password"
-                dir="ltr"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0B6E4F] dark:border-white/10 dark:bg-[#171A19]"
-              />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {t.admin.roleLabel}
+                </label>
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as "traveler" | "crew" | "admin")}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
+                >
+                  <option value="traveler">{t.admin.roleMember}</option>
+                  <option value="crew">{t.admin.roleStaff}</option>
+                  <option value="admin">{t.admin.roleAdmin}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {t.admin.emailOptionalLabel}
+                </label>
+                <input
+                  type="email"
+                  dir="ltr"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Optional for OTP"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                {t.admin.roleLabel}
-              </label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as "traveler" | "crew" | "admin")}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0B6E4F] dark:border-white/10 dark:bg-[#171A19]"
-              >
-                <option value="traveler">{t.admin.roleMember}</option>
-                <option value="crew">{t.admin.roleStaff}</option>
-                <option value="admin">{t.admin.roleAdmin}</option>
-              </select>
-            </div>
+            <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500 dark:bg-[#191919] dark:text-slate-400">
+              {t.admin.passwordOnlyNote}
+            </p>
 
             <button
               type="submit"
               disabled={creatingUser}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B6E4F] py-2.5 text-sm font-semibold text-white hover:bg-[#09593F] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00653B] py-3 text-sm font-semibold text-white hover:bg-[#005230] disabled:opacity-60 dark:bg-[#B3E2CA] dark:text-[#003820]"
             >
               {creatingUser ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               {creatingUser ? t.admin.creating : t.admin.createUserBtn}
@@ -732,15 +837,26 @@ export default function AdminControlPanelPage() {
                     </label>
                     <label className="space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
                       <span>{t.admin.newPasswordLabel}</span>
-                      <input
-                        type="password"
-                        dir="ltr"
-                        autoComplete="new-password"
-                        minLength={8}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-[#242827]"
-                      />
+                      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 focus-within:border-[#00653B] dark:border-white/10 dark:bg-[#242827] dark:focus-within:border-[#7DD3AC]">
+                        <input
+                          type={showEditPassword ? "text" : "password"}
+                          dir="ltr"
+                          autoComplete="new-password"
+                          minLength={8}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Leave blank to keep existing"
+                          className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowEditPassword((v) => !v)}
+                          aria-label={showEditPassword ? "Hide password" : "Show password"}
+                          className="shrink-0 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                        >
+                          {showEditPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </label>
                     <div className="grid gap-2.5 border-t border-slate-200 pt-3 sm:grid-cols-2 dark:border-white/10">
                       <input
@@ -830,17 +946,23 @@ export default function AdminControlPanelPage() {
       )}
 
       {tab === "assets" && (
-        <div className="space-y-4">
-          <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#242827]">
-            <div>
-              <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <ImagePlus className="h-4 w-4 text-[#0B6E4F] dark:text-[#7DD3AC]" />
-                {t.admin.assetUploadTitle}
-              </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {t.admin.assetUploadDesc}
-              </p>
+        <div className="space-y-5">
+          <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#313235]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-bold">
+                  <ImagePlus className="h-4 w-4 text-[#00653B] dark:text-[#B3E2CA]" />
+                  {t.admin.assetUploadTitle}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">
+                  {t.admin.assetUploadDesc}
+                </p>
+              </div>
+              <span className="rounded-full bg-[#00653B]/10 px-2.5 py-1 text-[10px] font-semibold text-[#00653B] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]">
+                Cloudinary Authenticated Vault
+              </span>
             </div>
+
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
                 <span>{t.admin.targetUser}</span>
@@ -848,7 +970,7 @@ export default function AdminControlPanelPage() {
                   value={assetTargetUserId}
                   onChange={(event) => setAssetTargetUserId(event.target.value)}
                   disabled={users.length === 0}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-white/10 dark:bg-[#171A19]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-white/10 dark:bg-[#191919]"
                 >
                   {users.length === 0 ? (
                     <option value="">{t.admin.chooseUser}</option>
@@ -866,7 +988,7 @@ export default function AdminControlPanelPage() {
                 <select
                   value={assetTargetKind}
                   onChange={(event) => setAssetTargetKind(event.target.value as UserAssetKind)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-white/10 dark:bg-[#171A19]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm dark:border-white/10 dark:bg-[#191919]"
                 >
                   <option value="id-card">{t.admin.idKind}</option>
                   <option value="driving-license">{t.admin.drivingLicenseKind}</option>
@@ -875,7 +997,7 @@ export default function AdminControlPanelPage() {
                   <option value="profile-photo">{t.admin.photoKind}</option>
                 </select>
               </label>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs font-semibold text-slate-700 hover:border-[#0B6E4F] dark:border-white/15 dark:bg-[#171A19] dark:text-slate-200">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs font-semibold text-slate-700 hover:border-[#00653B] dark:border-white/15 dark:bg-[#191919] dark:text-slate-200">
                 {assetBusy === `${assetTargetUserId}:${assetTargetKind}` ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -899,120 +1021,170 @@ export default function AdminControlPanelPage() {
             </div>
           </section>
 
-          {assets.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-[#242827]">
-              {t.admin.noAssets}
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {assets.map((asset) => (
-                <article
-                  key={asset.id}
-                  className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#242827]"
+          {/* Filter pills by user so images are organized per user folder */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAssetFilterUserId("all")}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                assetFilterUserId === "all"
+                  ? "bg-[#00653B] text-white dark:bg-[#B3E2CA] dark:text-[#003820]"
+                  : "bg-white text-slate-600 dark:bg-[#313235] dark:text-slate-300"
+              }`}
+            >
+              All Users ({assets.length})
+            </button>
+            {users.map((u) => {
+              const count = assets.filter((a) => a.owner?.id === u.id).length;
+              return (
+                <button
+                  key={u.id}
+                  type="button"
+                  onClick={() => setAssetFilterUserId(u.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    assetFilterUserId === u.id
+                      ? "bg-[#00653B] text-white dark:bg-[#B3E2CA] dark:text-[#003820]"
+                      : "bg-white text-slate-600 dark:bg-[#313235] dark:text-slate-300"
+                  }`}
                 >
-                  <div className="aspect-[1.58/1]">
-                    <ProtectedAssetImage
-                      token={getAuthToken() || ""}
-                      assetId={asset.id}
-                      revision={asset.updatedAt}
-                      alt={
-                        asset.kind === "id-card"
-                          ? t.admin.idKind
-                          : asset.kind === "driving-license"
-                            ? t.admin.drivingLicenseKind
-                            : asset.kind === "passport"
-                              ? t.admin.passportKind
-                              : asset.kind === "visa"
-                                ? t.admin.visaKind
-                                : t.admin.photoKind
-                      }
-                      unavailableText={t.profile.imageUnavailable}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="space-y-3 p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-semibold">
-                          {asset.kind === "id-card"
-                            ? t.admin.idKind
-                            : asset.kind === "driving-license"
-                              ? t.admin.drivingLicenseKind
-                              : asset.kind === "passport"
-                                ? t.admin.passportKind
-                                : asset.kind === "visa"
-                                  ? t.admin.visaKind
-                                  : t.admin.photoKind}
-                        </h3>
-                        <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
-                          {asset.owner?.fullName || t.admin.unknownOwner}
-                        </p>
-                        {asset.owner && (
-                          <p dir="ltr" className="truncate text-[11px] text-slate-500">
-                            {asset.owner.userId}
-                            {asset.owner.email && ` · ${asset.owner.email}`}
+                  {u.fullName} ({count}/5)
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-4">
+            {users
+              .filter((u) => assetFilterUserId === "all" || assetFilterUserId === u.id)
+              .map((ownerUser) => {
+                const slotDefs: { kind: UserAssetKind; label: string }[] = [
+                  { kind: "profile-photo", label: t.admin.photoKind },
+                  { kind: "id-card", label: t.admin.idKind },
+                  { kind: "driving-license", label: t.admin.drivingLicenseKind },
+                  { kind: "passport", label: t.admin.passportKind },
+                  { kind: "visa", label: t.admin.visaKind },
+                ];
+                const userAssets = assets.filter((a) => a.owner?.id === ownerUser.id);
+
+                return (
+                  <section
+                    key={ownerUser.id}
+                    className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#313235]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/10">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#00653B]/10 text-[#00653B] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]">
+                          <UserRound className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                            {ownerUser.fullName}
+                          </h3>
+                          <p dir="ltr" className="text-[11px] text-slate-500 dark:text-slate-300">
+                            ID: {ownerUser.userId || ownerUser.passCode}
+                            {ownerUser.email ? ` • ${ownerUser.email}` : ""}
                           </p>
-                        )}
+                        </div>
                       </div>
-                      <span dir="ltr" className="shrink-0 text-[10px] text-slate-400">
-                        {new Date(asset.updatedAt).toLocaleDateString()}
+                      <span className="rounded-full bg-[#00653B]/10 px-2.5 py-1 text-[11px] font-semibold text-[#00653B] dark:bg-[#191919] dark:text-[#B3E2CA]">
+                        {userAssets.length} / 5 Uploaded
                       </span>
                     </div>
-                    <p dir="ltr" className="truncate text-[11px] text-slate-500">
-                      {asset.originalName}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {asset.owner && (
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0B6E4F] px-3 py-2 text-xs font-semibold text-white">
-                          <ImagePlus className="h-3.5 w-3.5" />
-                          {t.admin.replaceAsset}
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="sr-only"
-                            disabled={assetBusy !== null}
-                            onChange={(event) => {
-                              const file = event.currentTarget.files?.[0];
-                              event.currentTarget.value = "";
-                              if (file) {
-                                void handleAdminAssetUpload(asset.owner!.id, asset.kind, file);
-                              }
-                            }}
-                          />
-                        </label>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => void handleAdminAssetDownload(asset)}
-                        disabled={assetBusy === `download:${asset.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-60 dark:bg-white/10 dark:text-slate-200"
-                      >
-                        {assetBusy === `download:${asset.id}` ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Download className="h-3.5 w-3.5" />
-                        )}
-                        {t.admin.downloadAsset}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleAdminAssetDelete(asset)}
-                        disabled={assetBusy === `delete:${asset.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-60 dark:bg-rose-950/50 dark:text-rose-300"
-                      >
-                        {assetBusy === `delete:${asset.id}` ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-3.5 w-3.5" />
-                        )}
-                        {t.admin.deleteAsset}
-                      </button>
+
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {slotDefs.map((slot) => {
+                        const asset = userAssets.find((a) => a.kind === slot.kind);
+                        const uploadBusy = assetBusy === `${ownerUser.id}:${slot.kind}`;
+                        return (
+                          <article
+                            key={slot.kind}
+                            className="overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50 dark:border-white/10 dark:bg-[#191919]"
+                          >
+                            <div className="aspect-[1.6/1]">
+                              {asset ? (
+                                <ProtectedAssetImage
+                                  token={getAuthToken() || ""}
+                                  assetId={asset.id}
+                                  revision={asset.updatedAt}
+                                  alt={`${ownerUser.fullName} - ${slot.label}`}
+                                  unavailableText={t.profile.imageUnavailable}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full flex-col items-center justify-center gap-1 text-slate-400">
+                                  <FileImage className="h-6 w-6 opacity-60" />
+                                  <span className="text-[11px]">{slot.label} empty</span>
+                                </div>
+                              )}
+                            </div>
+                            <div className="space-y-2 p-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {slot.label}
+                                </span>
+                                {asset && (
+                                  <span dir="ltr" className="text-[10px] text-slate-400">
+                                    {new Date(asset.updatedAt).toLocaleDateString()}
+                                  </span>
+                                )}
+                              </div>
+                              {asset && (
+                                <p dir="ltr" className="truncate text-[10px] text-slate-400">
+                                  {asset.originalName}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#00653B] px-2.5 py-1.5 text-[11px] font-semibold text-white">
+                                  {uploadBusy ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                  ) : (
+                                    <ImagePlus className="h-3 w-3" />
+                                  )}
+                                  {asset ? t.admin.replaceAsset : t.profile.upload}
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="sr-only"
+                                    disabled={assetBusy !== null}
+                                    onChange={(event) => {
+                                      const file = event.currentTarget.files?.[0];
+                                      event.currentTarget.value = "";
+                                      if (file) {
+                                        void handleAdminAssetUpload(ownerUser.id, slot.kind, file);
+                                      }
+                                    }}
+                                  />
+                                </label>
+                                {asset && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleAdminAssetDownload(asset)}
+                                      disabled={assetBusy === `download:${asset.id}`}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 dark:bg-white/10 dark:text-slate-200"
+                                    >
+                                      <Download className="h-3 w-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleAdminAssetDelete(asset)}
+                                      disabled={assetBusy === `delete:${asset.id}`}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </article>
+                        );
+                      })}
                     </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+                  </section>
+                );
+              })}
+          </div>
         </div>
       )}
 
@@ -1230,6 +1402,64 @@ export default function AdminControlPanelPage() {
           </div>
         </div>
       )}
+
+      {/* Admin-only Server Connection utility */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#242827]">
+        <button
+          type="button"
+          onClick={() => setServerOpen((prev) => !prev)}
+          className="flex w-full items-center justify-between text-start"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Server className="h-4 w-4 text-[#0B6E4F] dark:text-[#6EE7B7]" />
+            <span>{t.other.serverConfigBtn} (Admin Only)</span>
+          </div>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            {serverOpen ? "Hide" : "Configure"}
+          </span>
+        </button>
+
+        {serverOpen && (
+          <form onSubmit={handleSaveServerUrl} className="mt-3 space-y-2.5">
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="url"
+                dir="ltr"
+                value={customApiInput}
+                onChange={(e) => setCustomApiInput(e.target.value)}
+                placeholder={t.other.serverConfigPlaceholder}
+                className="min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-[#0B6E4F] dark:border-white/10 dark:bg-[#191D1C]"
+              />
+              <button
+                type="submit"
+                disabled={testingServer}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B6E4F] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#09593F] disabled:opacity-60"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {testingServer ? "Testing..." : t.common.saveAndTest}
+              </button>
+              <button
+                type="button"
+                onClick={handleResetServerUrl}
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+              >
+                Reset
+              </button>
+            </div>
+            {serverStatus && (
+              <p
+                className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                  serverStatus.ok
+                    ? "bg-emerald-50 text-[#0B6E4F] dark:bg-emerald-950/50 dark:text-emerald-300"
+                    : "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+                }`}
+              >
+                {serverStatus.text}
+              </p>
+            )}
+          </form>
+        )}
+      </section>
     </div>
   );
 }

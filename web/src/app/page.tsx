@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   CheckCircle2,
-  CreditCard,
   Info,
   MessageSquareText,
   Shield,
@@ -13,7 +11,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { PalmMark } from "@/components/PalmMark";
+import { BrandSealWatermark } from "@/components/BrandMark";
 import {
   fetchMyAssets,
   type AeroUser,
@@ -26,11 +24,8 @@ import {
 } from "@/lib/storage";
 import { useLang } from "@/components/LanguageContext";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
+import { ApkAssetIcon } from "@/components/ApkAssetIcon";
 import {
-  FleetCarIcon,
-  ChatSparkleIcon,
-  IncidentReportIcon,
-  PermitsCarryIcon,
   TrafficNoticeIcon,
   TravelFoldMapIcon,
 } from "@/components/PortalIcons";
@@ -47,6 +42,10 @@ export default function HomePage() {
   const [surveyRating, setSurveyRating] = useState(5);
   const [surveyNotes, setSurveyNotes] = useState("");
   const [surveyDone, setSurveyDone] = useState(false);
+  const [viewerCard, setViewerCard] = useState<{
+    title: string;
+    asset: UserAssetItem;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -100,14 +99,12 @@ export default function HomePage() {
     {
       kind: "id-card" as const,
       title: t.home.idCard,
-      uploadText: t.home.uploadIdCard,
       asset: idCard,
       placeholderClass: "from-slate-500 to-slate-700",
     },
     {
       kind: "driving-license" as const,
       title: t.home.drivingLicense,
-      uploadText: t.home.uploadDrivingLicense,
       asset: drivingLicense,
       placeholderClass: "from-[#00A0B5] to-[#006B7D]",
     },
@@ -115,12 +112,12 @@ export default function HomePage() {
 
   return (
     <div className="space-y-4">
-      <section className="-mx-4 -mt-5 bg-[#00653B] px-4 pb-5 pt-4">
+      <section className="-mx-4 -mt-5 bg-[#00653B] px-4 pb-5 pt-2">
         <div className="mx-auto max-w-lg">
           <Link
             href="/profile"
             aria-label={t.profile.accountTitle}
-            className="flex min-h-[92px] items-center gap-4 rounded-[18px] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(0,0,0,0.12)] dark:bg-[#313235]"
+            className="flex min-h-[90px] items-center gap-4 rounded-[16px] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(0,0,0,0.16)] dark:bg-[#313235]"
           >
             {profilePhoto && token ? (
               <ProtectedAssetImage
@@ -129,18 +126,18 @@ export default function HomePage() {
                 revision={profilePhoto.updatedAt}
                 alt={t.home.profilePhoto}
                 unavailableText={t.home.profilePhotoUnavailable}
-                className="h-14 w-14 shrink-0 rounded-xl border-2 border-white object-cover"
+                className="h-[60px] w-[60px] shrink-0 rounded-xl border border-white/80 object-cover"
               />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#EFF5F2] text-[#006B44] dark:bg-[#414344] dark:text-[#B6E8D9]">
+              <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl bg-[#EFF5F2] text-[#006B44] dark:bg-[#414344] dark:text-[#B6E8D9]">
                 <UserRound className="h-8 w-8" />
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[16px] font-bold uppercase tracking-wide text-slate-900 dark:text-white">
+              <div className="truncate text-[17px] font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
                 {user?.fullName || t.home.digitalDocuments}
               </div>
-              <div dir="ltr" className="mt-1 truncate text-[13px] font-medium text-slate-600 dark:text-slate-300">
+              <div dir="ltr" className="font-ui-oblique mt-1 truncate text-[13px] font-medium text-slate-600 dark:text-slate-300">
                 {t.home.idNoLabel}: {user?.userId || user?.passCode || ""}
               </div>
             </div>
@@ -165,14 +162,14 @@ export default function HomePage() {
                 <Info className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="text-[15px] font-bold">Get Important Updates</h2>
-                <p className="mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-300">
+                <h2 className="font-ui-oblique text-[15px] font-bold">Get Important Updates</h2>
+                <p className="font-ui-oblique mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-300">
                   Allow notifications to never miss crucial information.
                 </p>
                 <div className="mt-2.5 flex justify-end">
                   <Link
                     href="/notifications"
-                    className="text-[13px] font-semibold text-[#006B44] transition hover:underline dark:text-[#B8E0CB]"
+                    className="font-ui-oblique text-[13px] font-semibold text-[#006B44] transition hover:underline dark:text-[#B8E0CB]"
                   >
                     Turn On Notifications
                   </Link>
@@ -190,17 +187,17 @@ export default function HomePage() {
                 <MessageSquareText className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="text-[15px] font-bold text-white">
+                <h2 className="font-ui-oblique text-[15px] font-bold text-white">
                   Take a Quick Survey
                 </h2>
-                <p className="mt-1 text-[13px] leading-relaxed text-emerald-100/90">
-                  Share your experience with Abdul to help us improve.
+                <p className="font-ui-oblique mt-1 text-[13px] leading-relaxed text-emerald-50/90">
+                  Share your experience with {t.brandName} to help us improve.
                 </p>
-                <div className="mt-2.5 flex justify-end">
+                <div className="mt-3 flex justify-end">
                   <button
                     type="button"
                     onClick={() => setSurveyOpen(true)}
-                    className="text-[13px] font-semibold text-[#B3E2CA] transition hover:text-white"
+                    className="font-ui-oblique text-[13.5px] font-semibold text-[#B3E2CA] transition hover:text-white"
                   >
                     Start Survey
                   </button>
@@ -225,25 +222,26 @@ export default function HomePage() {
             {assetsError}
           </div>
         )}
-        <div className="flex items-center justify-between gap-3 px-1 pt-1">
-          <h1 className="whitespace-nowrap text-[17px] font-bold tracking-tight text-slate-900 dark:text-white">
+        <div className="flex items-center justify-between gap-3 px-0.5 pt-1">
+          <h1 className="whitespace-nowrap text-[18px] font-extrabold tracking-tight text-slate-900 dark:text-white">
             {t.home.digitalDocuments}
           </h1>
           <Link
             href="/profile"
-            className="shrink-0 text-[13px] font-semibold text-[#006B44] dark:text-[#AEE7D5]"
+            className="font-ui-oblique shrink-0 text-[13.5px] font-semibold text-[#006B44] dark:text-[#D1D5DB]"
           >
             {t.dashboard.seeAll}
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          {documentCards.map((card) => (
-            <Link
-              key={card.kind}
-              href="/profile"
-              className="relative aspect-[1.42/1] overflow-hidden rounded-[18px] bg-slate-500 shadow-[0_4px_14px_rgba(0,0,0,0.16)]"
-            >
-              {card.asset && token ? (
+        <div className="grid grid-cols-2 gap-3.5">
+          {documentCards.map((card) =>
+            card.asset && token ? (
+              <button
+                key={card.kind}
+                type="button"
+                onClick={() => setViewerCard({ title: card.title, asset: card.asset! })}
+                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] text-start shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition hover:ring-2 hover:ring-[#B3E2CA]/40"
+              >
                 <ProtectedAssetImage
                   token={token}
                   assetId={card.asset.id}
@@ -252,44 +250,53 @@ export default function HomePage() {
                   unavailableText={t.profile.imageUnavailable}
                   className="h-full w-full object-cover"
                 />
-              ) : (
-                <div className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br ${card.placeholderClass} px-2 pb-6 pt-6 text-white`}>
-                  <CreditCard className="h-8 w-8 opacity-85" />
-                  <PalmMark className="pointer-events-none absolute -bottom-5 -end-4 h-24 w-24 text-white/25" />
-                </div>
-              )}
-              <span className="absolute inset-x-0 top-0 whitespace-nowrap bg-gradient-to-b from-black/55 to-transparent px-3 pb-5 pt-3 text-[13px] font-semibold text-white">
-                {card.title}
-              </span>
-              {!card.asset && !assetsLoading && (
-                <span className="absolute bottom-2 start-2 rounded-full bg-[#006B44] px-2.5 py-1 text-[10px] font-semibold text-white">
-                  {card.uploadText}
+                <span className="font-ui-oblique absolute inset-x-0 top-0 whitespace-nowrap bg-gradient-to-b from-black/45 to-transparent px-3.5 pb-5 pt-3 text-[13px] font-semibold text-white">
+                  {card.title}
                 </span>
-              )}
-            </Link>
-          ))}
+              </button>
+            ) : (
+              <Link
+                key={card.kind}
+                href="/profile"
+                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
+              >
+                <div
+                  className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br ${
+                    card.kind === "id-card"
+                      ? "from-[#8F9296] via-[#66696D] to-[#393C40]"
+                      : "from-[#009DB2] via-[#007484] to-[#004A56]"
+                  }`}
+                >
+                  <BrandSealWatermark className="pointer-events-none absolute -bottom-7 -end-4 h-28 w-28 text-white/20" />
+                </div>
+                <span className="font-ui-oblique absolute inset-x-0 top-0 whitespace-nowrap bg-gradient-to-b from-black/45 to-transparent px-3.5 pb-5 pt-3 text-[13px] font-semibold text-white">
+                  {card.title}
+                </span>
+              </Link>
+            ),
+          )}
         </div>
       </section>
 
-      <section className="quick-access-arches relative -mx-4 mt-5 bg-[#00653B] px-4 py-4 text-white">
+      <section className="quick-access-arches relative -mx-4 mt-5 bg-[#00653B] px-4 pb-6 pt-5 text-white">
         <div className="mx-auto max-w-lg space-y-3.5">
-        <h2 className="text-[17px] font-bold text-white">
+        <h2 className="text-[19px] font-extrabold text-white">
           {t.home.quickServices}
         </h2>
 
         {/* 1. Full-width top card */}
         <Link
           href="/dashboard"
-          className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+          className="flex items-center gap-4 rounded-[16px] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-white/30 dark:bg-[#313235]"
         >
           <div className="flex h-12 w-12 shrink-0 items-center justify-center text-[#00653B] dark:text-[#B3E2CA]">
-            <FleetCarIcon className="h-12 w-12" />
+            <ApkAssetIcon name="qa_car.svg" size={44} className="h-11 w-11" />
           </div>
           <div>
-            <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">
+            <h3 className="font-ui-oblique text-[15px] font-bold text-slate-900 dark:text-white">
               {t.home.qaFleetTitle}
             </h3>
-            <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-300">
+            <p className="font-ui-oblique mt-1 text-[12.5px] leading-snug text-slate-500 dark:text-slate-200">
               {t.home.qaFleetDesc}
             </p>
           </div>
@@ -299,53 +306,48 @@ export default function HomePage() {
         <div className="grid grid-cols-2 gap-3.5">
           <Link
             href="/enable-biometrics"
-            className="flex min-h-[122px] flex-col justify-between rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+            className="flex min-h-[120px] flex-col justify-between rounded-[16px] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-white/30 dark:bg-[#313235]"
           >
             <div className="text-[#00653B] dark:text-[#B3E2CA]">
-              <Image
-                src="/absher/icons/fingerprint.svg"
-                alt=""
-                width={40}
-                height={40}
-              />
+              <ApkAssetIcon name="fingerprint.svg" size={40} className="h-10 w-10" />
             </div>
-            <div className="text-[13.5px] font-semibold text-slate-900 dark:text-white">
+            <div className="font-ui-oblique text-[13.5px] font-semibold text-slate-900 dark:text-white">
               {t.home.qaAuthTitle}
             </div>
           </Link>
 
           <Link
             href="/locations"
-            className="flex min-h-[122px] flex-col justify-between rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+            className="flex min-h-[120px] flex-col justify-between rounded-[16px] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-white/30 dark:bg-[#313235]"
           >
             <div className="text-[#00653B] dark:text-[#B3E2CA]">
               <TravelFoldMapIcon className="h-10 w-10" />
             </div>
-            <div className="text-[13.5px] font-semibold text-slate-900 dark:text-white">
+            <div className="font-ui-oblique text-[13.5px] font-semibold text-slate-900 dark:text-white">
               {t.home.qaTravelTitle}
             </div>
           </Link>
 
           <Link
             href="/dashboard"
-            className="flex min-h-[122px] flex-col justify-between rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+            className="flex min-h-[120px] flex-col justify-between rounded-[16px] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-white/30 dark:bg-[#313235]"
           >
             <div className="text-[#00653B] dark:text-[#B3E2CA]">
-              <IncidentReportIcon className="h-10 w-10" />
+              <ApkAssetIcon name="qa_accident.svg" size={40} className="h-10 w-10" />
             </div>
-            <div className="text-[13.5px] font-semibold text-slate-900 dark:text-white">
+            <div className="font-ui-oblique text-[13.5px] font-semibold text-slate-900 dark:text-white">
               {t.home.qaReportTitle}
             </div>
           </Link>
 
           <Link
             href="/dashboard"
-            className="flex min-h-[122px] flex-col justify-between rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+            className="flex min-h-[120px] flex-col justify-between rounded-[16px] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-white/30 dark:bg-[#313235]"
           >
             <div className="text-[#00653B] dark:text-[#B3E2CA]">
               <TrafficNoticeIcon className="h-10 w-10" />
             </div>
-            <div className="text-[13.5px] font-semibold text-slate-900 dark:text-white">
+            <div className="font-ui-oblique text-[13.5px] font-semibold text-slate-900 dark:text-white">
               {t.home.qaTrafficTitle}
             </div>
           </Link>
@@ -355,27 +357,19 @@ export default function HomePage() {
         <div className="relative">
           <Link
             href="/dashboard"
-            className="flex items-center gap-4 rounded-2xl bg-white p-4 pe-16 shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+            className="flex items-center gap-4 rounded-[16px] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-white/30 dark:bg-[#313235]"
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center text-[#00653B] dark:text-[#B3E2CA]">
-              <PermitsCarryIcon className="h-12 w-12" />
+              <ApkAssetIcon name="qa_weapon.svg" size={44} className="h-11 w-11" />
             </div>
             <div>
-              <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">
+              <h3 className="font-ui-oblique text-[15px] font-bold text-slate-900 dark:text-white">
                 {t.home.qaWeaponsTitle}
               </h3>
-              <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-300">
+              <p className="font-ui-oblique mt-1 text-[12.5px] leading-snug text-slate-500 dark:text-slate-200">
                 {t.home.qaWeaponsDesc}
               </p>
             </div>
-          </Link>
-
-          <Link
-            href="/dashboard"
-            aria-label={t.home.qaReportTitle}
-            className="absolute -bottom-3 end-2 flex h-13 w-13 items-center justify-center rounded-full bg-[#B3E2CA] text-[#00653B] shadow-lg transition hover:scale-105 hover:bg-[#9FD8BC]"
-          >
-            <ChatSparkleIcon className="h-7 w-7" />
           </Link>
         </div>
 
@@ -455,6 +449,46 @@ export default function HomePage() {
                 Submit Survey
               </button>
             </form>
+          </div>
+        )}
+        {viewerCard && token && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#191919]/98 p-5 text-white backdrop-blur-sm"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-ui-oblique text-sm font-bold text-slate-200">
+                {viewerCard.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => setViewerCard(null)}
+                aria-label="Close document"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-[#313235] shadow-2xl">
+              <ProtectedAssetImage
+                token={token}
+                assetId={viewerCard.asset.id}
+                revision={viewerCard.asset.updatedAt}
+                alt={viewerCard.title}
+                unavailableText={t.profile.imageUnavailable}
+                className="max-h-[70vh] w-full object-contain"
+              />
+            </div>
+            <div className="mx-auto flex w-full max-w-md justify-center">
+              <Link
+                href="/profile"
+                onClick={() => setViewerCard(null)}
+                className="font-ui-oblique rounded-full bg-[#B3E2CA] px-5 py-2.5 text-xs font-bold text-[#003820]"
+              >
+                {t.home.manageDocuments}
+              </Link>
+            </div>
           </div>
         )}
         </div>

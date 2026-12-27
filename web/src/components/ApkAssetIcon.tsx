@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { APK_ICON_SVGS } from "./ApkIconSvgData";
 
 export type ApkIconName =
   | "bell.svg"
@@ -28,20 +28,31 @@ export type ApkIconName =
 export function ApkAssetIcon({
   name,
   size = 24,
-  className,
+  className = "",
 }: {
   name: ApkIconName;
   size?: number;
   className?: string;
 }) {
+  const spec = APK_ICON_SVGS[name];
+  if (!spec) return null;
+
+  const hasColorClass = /\btext-/.test(className);
+  const colorClass = hasColorClass ? "" : "text-[#00653B] dark:text-[#B3E2CA]";
+
   return (
-    <Image
-      src={`/absher/icons/${name}`}
-      alt=""
-      aria-hidden="true"
+    <svg
+      viewBox={spec.viewBox}
       width={size}
       height={size}
-      className={className}
+      aria-hidden="true"
+      fill={spec.mode === "stroke" ? "none" : "currentColor"}
+      stroke={spec.mode === "stroke" ? "currentColor" : undefined}
+      strokeWidth={spec.strokeWidth}
+      strokeLinecap={spec.mode === "stroke" ? "round" : undefined}
+      strokeLinejoin={spec.mode === "stroke" ? "round" : undefined}
+      className={`${colorClass} ${className}`.trim()}
+      dangerouslySetInnerHTML={{ __html: spec.inner }}
     />
   );
 }

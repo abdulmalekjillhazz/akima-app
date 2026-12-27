@@ -1,28 +1,37 @@
 import React from "react";
+import { BrandMarkIcon } from "./BrandMark";
 
 export function BrandLoader({
   label = "Loading Information",
+  fullScreen = false,
+  footerBrand,
 }: {
   label?: string;
+  fullScreen?: boolean;
+  footerBrand?: string;
 }) {
   return (
-    <div className="flex min-h-[38vh] flex-col items-center justify-center gap-3 text-[#00653B] dark:text-white">
-      <svg
-        viewBox="0 0 40 48"
-        fill="currentColor"
-        aria-hidden="true"
-        className="h-12 w-10 animate-pulse"
-      >
-        <rect x="4" y="16" width="4.2" height="22" rx="2.1" opacity="0.55" />
-        <rect x="11" y="10" width="4.2" height="28" rx="2.1" opacity="0.75" />
-        <rect x="18" y="6" width="4.2" height="32" rx="2.1" />
-        <rect x="25" y="12" width="4.2" height="26" rx="2.1" opacity="0.75" />
-        <rect x="32" y="18" width="4.2" height="20" rx="2.1" opacity="0.55" />
-        <circle cx="20.1" cy="43" r="2.3" />
-      </svg>
-      <span className="text-xs font-medium tracking-wide text-slate-600 dark:text-slate-300">
-        {label}
-      </span>
+    <div
+      role="status"
+      className={
+        fullScreen
+          ? "fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F4F6F8] text-[#00653B] dark:bg-[#191919] dark:text-white"
+          : "flex min-h-[42vh] flex-col items-center justify-center gap-3 text-[#00653B] dark:text-white"
+      }
+    >
+      <div className="flex flex-col items-center gap-3.5">
+        <BrandMarkIcon className="h-14 w-12 animate-pulse" />
+        {label ? (
+          <span className="font-ui-oblique text-[13px] font-medium tracking-wide text-slate-600 dark:text-slate-200">
+            {label}
+          </span>
+        ) : null}
+      </div>
+      {footerBrand && fullScreen ? (
+        <span className="absolute bottom-10 text-xs font-bold tracking-[0.22em] uppercase text-slate-500 dark:text-slate-300">
+          {footerBrand}
+        </span>
+      ) : null}
     </div>
   );
 }

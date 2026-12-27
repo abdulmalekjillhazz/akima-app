@@ -75,6 +75,13 @@ export function saveAuthSession(
   rememberMe = true,
 ): void {
   if (typeof window === "undefined") return;
+  const prevUser = getStoredUser();
+  if (prevUser && prevUser.id !== user.id) {
+    localStorage.removeItem("aerodesk_pass_vault");
+    if (Capacitor.isNativePlatform()) {
+      void Preferences.remove({ key: "aerodesk_pass_vault" }).catch(() => undefined);
+    }
+  }
   const serializedUser = JSON.stringify(user);
   if (rememberMe) {
     sessionStorage.removeItem(TOKEN_KEY);
