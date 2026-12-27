@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "CommonJS",
-    "outDir": "./dist",
+    "outDir": "../api/dist",
     "rootDir": "./src",
     "strict": true,
     "esModuleInterop": true,
@@ -11,5 +11,5 @@
     "resolveJsonModule": true
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "exclude": ["../api/node_modules", "../api/dist"]
 }
