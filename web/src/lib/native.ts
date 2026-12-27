@@ -63,7 +63,7 @@ export async function syncNativeStatusBar(dark: boolean): Promise<void> {
   try {
     await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
     if (Capacitor.getPlatform() === "android") {
-      await StatusBar.setBackgroundColor({ color: dark ? "#020617" : "#ffffff" });
+      await StatusBar.setBackgroundColor({ color: dark ? "#191919" : "#ffffff" });
     }
   } catch {
     // Ignore on platforms/OS versions where overlaysWebView handles status bar

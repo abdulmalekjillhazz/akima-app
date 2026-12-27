@@ -4,8 +4,16 @@ const config: CapacitorConfig = {
   appId: "com.aerodesk.portal",
   appName: "Absher",
   webDir: "out",
+  android: {
+    backgroundColor: "#191919",
+  },
+  plugins: {
+    SplashScreen: {
+      backgroundColor: "#191919",
+    },
+  },
   server: {
-    // Allow HTTP calls to local Express API during development on Android Emulator (10.0.2.2)
+    androidScheme: "https",
     cleartext: true,
   },
 };

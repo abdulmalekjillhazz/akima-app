@@ -201,16 +201,17 @@ export interface AdminDirectoryItem extends DirectoryRecordItem {
 }
 
 /**
- * Resolve API base URL for both web browsers and Android Emulator.
- * In Android Emulator, host machine's localhost is reachable at 10.0.2.2.
+ * Resolve API base URL for both web browsers and Capacitor native Android/iOS builds.
+ * Native APK defaults to the production Vercel API unless overridden in Admin settings.
  */
 export function getApiBaseUrl(): string {
   const custom = getCustomApiUrl();
   if (custom) return custom;
 
-  const { platform, isNative } = getRuntimePlatform();
-  if (isNative && platform === "android") {
-    return "http://10.0.2.2:4000";
+  const { isNative } = getRuntimePlatform();
+  if (isNative) {
+    const nativeConfigured = process.env.NEXT_PUBLIC_NATIVE_API_URL?.trim();
+    return nativeConfigured || "https://akima-app.vercel.app";
   }
 
   const configured = process.env.NEXT_PUBLIC_API_URL?.trim();

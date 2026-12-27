@@ -30,5 +30,4 @@ android/app/src/main/res/xml/config.xml
 Thumbs.db
 
 # Keep third-party/government seal images local only
-web/public/absher/images/absher_logo.png
-web/public/absher/images/ministry_logo.png
+web/publ
