@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import mongoose from "mongoose";
 import { connectDatabase, getDatabaseStatus } from "./config/db";
 import { seedDefaultAdminIfMissing } from "./config/seedAdmin";
 import authRouter from "./routes/auth";
@@ -51,11 +52,22 @@ app.use(
 app.use(express.json());
 
 let initPromise: Promise<void> | null = null;
+let seededAdmin = false;
 function ensureInitialized(): Promise<void> {
-  if (!initPromise) {
+  if (mongoose.connection.readyState === 1 && seededAdmin && initPromise) {
+    return initPromise;
+  }
+  if (!initPromise || mongoose.connection.readyState === 0) {
     initPromise = (async () => {
       await connectDatabase();
-      await seedDefaultAdminIfMissing();
+      if (mongoose.connection.readyState === 1) {
+        if (!seededAdmin) {
+          await seedDefaultAdminIfMissing();
+          seededAdmin = true;
+        }
+      } else {
+        initPromise = null;
+      }
     })().catch((err) => {
       initPromise = null;
       throw err;

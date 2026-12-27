@@ -54,8 +54,12 @@ export async function connectDatabase(): Promise<void> {
     return;
   }
 
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+
   try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
   } catch (err) {
     lastDbError = err instanceof Error ? err.message : String(err);
     console.error("[db] MongoDB connection failed:", lastDbError);
