@@ -197,14 +197,26 @@ export default function LoginPage() {
               <p className="text-[10px] text-emerald-100/90">{t.login.devOtpNote}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleCopyDevOtp()}
-            aria-label={t.login.copyCode}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25"
-          >
-            {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (!challenge.devOtp) return;
+                setOtp(challenge.devOtp.slice(0, 6));
+              }}
+              className="rounded-xl bg-[#B3E2CA] px-2.5 py-2 text-xs font-bold text-[#003820] hover:bg-[#9FD8BC]"
+            >
+              Auto-fill
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyDevOtp()}
+              aria-label={t.login.copyCode}
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25"
+            >
+              {copiedCode ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
       )}
 

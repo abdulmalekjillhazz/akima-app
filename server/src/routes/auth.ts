@@ -108,7 +108,8 @@ async function createOtpForUser(user: IUser, purpose: "register" | "login") {
   });
 
   const maskedEmail = maskEmail(user.email);
-  const exposeDevCode = channel !== "email" && process.env.NODE_ENV !== "production";
+  const exposeDevCode =
+    channel !== "email" && process.env.INAPP_OTP_ENABLED !== "false";
 
   console.log(
     `[otp] Code issued (${channel}) for ${maskedEmail} • Ref=${referenceId}${
