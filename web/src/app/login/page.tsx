@@ -14,6 +14,7 @@ import {
   Loader2,
   MessageSquareText,
   RefreshCw,
+  Search,
   Settings,
   ShieldCheck,
   X,
@@ -44,8 +45,13 @@ function formatCountdown(seconds: number): string {
 export default function LoginPage() {
   const router = useRouter();
   const { lang, toggleLang, t, isRtl } = useLang();
-  const [view, setView] = useState<"gateway" | "form">("gateway");
+  const [view, setView] = useState<"gateway" | "public-services" | "form">("gateway");
   const [transitioning, setTransitioning] = useState(false);
+  const [publicSearch, setPublicSearch] = useState("");
+  const [selectedPublicService, setSelectedPublicService] = useState<{
+    title: string;
+    desc: string;
+  } | null>(null);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -100,6 +106,7 @@ export default function LoginPage() {
   }, [challenge, secondsLeft]);
 
   const enterCredentialsForm = () => {
+    setSelectedPublicService(null);
     setError(null);
     setInfo(null);
     setTransitioning(true);
@@ -212,26 +219,190 @@ export default function LoginPage() {
     return <BrandLoader fullScreen label={t.login.loadingInfo} />;
   }
 
+  const allPublicServices = [
+    {
+      title: "Manage Digital Identity",
+      desc: "View and manage your digital identity credentials and verification status.",
+      icon: <ApkAssetIcon name="photo_card.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: t.dashboard.services.travel_permit.title,
+      desc: t.dashboard.services.travel_permit.desc,
+      icon: <TravelFoldMapIcon className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
+    },
+    {
+      title: t.dashboard.catalogueServices.authenticationServices,
+      desc: "Manage service authorizations and secure identity verification.",
+      icon: <ApkAssetIcon name="fingerprint.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: "View Digital Documents",
+      desc: "Preview your digital Resident ID, Driving License, and QR pass.",
+      icon: <ApkAssetIcon name="qr_scan.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: t.dashboard.catalogueServices.registerNewborn,
+      desc: "Submit and track newborn registration certificates online.",
+      icon: <ApkAssetIcon name="newborn.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: t.dashboard.catalogueServices.renewDrivingLicense,
+      desc: "Request driving license renewal and track processing updates.",
+      icon: <ApkAssetIcon name="card.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: t.dashboard.catalogueServices.renewResidentId,
+      desc: "Renew Resident ID documents and inspect active permit dates.",
+      icon: <ApkAssetIcon name="card.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: t.dashboard.catalogueServices.reportMinorAccident,
+      desc: t.dashboard.services.support_ticket.desc,
+      icon: <ApkAssetIcon name="report_accident.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: t.dashboard.catalogueServices.updatePassportInformation,
+      desc: t.dashboard.services.id_renewal.desc,
+      icon: <ApkAssetIcon name="passport.svg" size={34} className="h-8 w-8" />,
+    },
+  ];
+
+  const publicServiceModal = selectedPublicService && (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-[1px] sm:items-center"
+    >
+      <div className="w-full max-w-md space-y-4 rounded-3xl border border-black/10 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/10 dark:bg-[#28292C] dark:text-white">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold">{selectedPublicService.title}</h3>
+            <p className="font-ui-oblique mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              {selectedPublicService.desc}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSelectedPublicService(null)}
+            aria-label="Close"
+            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p className="rounded-xl bg-[#00653B]/10 px-3.5 py-2.5 text-xs text-[#00653B] dark:bg-[#B3E2CA]/10 dark:text-[#B3E2CA]">
+          {t.login.publicServiceLoginPrompt}
+        </p>
+        <div className="flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={() => setSelectedPublicService(null)}
+            className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+          >
+            {t.common.cancel}
+          </button>
+          <button
+            type="button"
+            onClick={enterCredentialsForm}
+            className="rounded-xl bg-[#00653B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#005230] dark:bg-[#B3E2CA] dark:text-[#003820] dark:hover:bg-[#9FD8BC]"
+          >
+            {t.login.gatewayLoginBtn}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (!challenge && view === "public-services") {
+    const q = publicSearch.trim().toLocaleLowerCase();
+    const visibleServices = allPublicServices.filter((item) =>
+      item.title.toLocaleLowerCase().includes(q)
+    );
+
+    return (
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F6F8] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+0.9rem)] text-slate-900 dark:bg-[#191919] dark:text-white">
+        <header className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => {
+              setPublicSearch("");
+              setView("gateway");
+            }}
+            aria-label={t.login.back}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-black/5 dark:text-slate-200 dark:hover:bg-white/10"
+          >
+            <ArrowLeft className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
+          </button>
+          <h1 className="text-[17px] font-extrabold tracking-tight">
+            {t.login.gatewayPublicTitle}
+          </h1>
+          <button
+            type="button"
+            onClick={toggleLang}
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold text-[#006B44] dark:text-[#7DD3AC]"
+          >
+            <Languages className="h-4 w-4" />
+            {lang === "en" ? "العربية" : "English"}
+          </button>
+        </header>
+
+        <p className="font-ui-oblique mt-2 text-xs text-slate-500 dark:text-slate-300">
+          {t.login.gatewayPublicSubtitle}
+        </p>
+
+        <label className="mt-4 flex h-12 items-center gap-3 rounded-full border border-slate-200/80 bg-white px-4 text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:border-white/5 dark:bg-[#313235] dark:text-slate-300">
+          <Search className="h-5 w-5 shrink-0 text-[#00653B] dark:text-[#B3E2CA]" />
+          <input
+            type="search"
+            value={publicSearch}
+            onChange={(e) => setPublicSearch(e.target.value)}
+            aria-label={t.dashboard.searchByService}
+            placeholder={t.dashboard.searchByService}
+            className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
+          />
+        </label>
+
+        <div className="mt-4 grid grid-cols-2 gap-3.5">
+          {visibleServices.map((card) => (
+            <button
+              key={card.title}
+              type="button"
+              onClick={() =>
+                setSelectedPublicService({ title: card.title, desc: card.desc })
+              }
+              className="flex min-h-[122px] flex-col justify-between rounded-[16px] bg-white p-4 text-start shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:ring-2 hover:ring-[#00653B]/30 dark:bg-[#313235]"
+            >
+              <div className="text-[#00653B] dark:text-[#B3E2CA]">{card.icon}</div>
+              <span className="font-ui-oblique text-[13.5px] font-semibold leading-snug text-slate-900 dark:text-white">
+                {card.title}
+              </span>
+            </button>
+          ))}
+          {visibleServices.length === 0 && (
+            <p className="font-ui-oblique col-span-2 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              {t.dashboard.noServicesMatch}
+            </p>
+          )}
+        </div>
+
+        <div className="mt-auto pt-6">
+          <button
+            type="button"
+            onClick={enterCredentialsForm}
+            className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#00653B] text-[15px] font-bold text-white shadow-sm transition hover:bg-[#005230] dark:bg-[#B3E2CA] dark:text-[#003820]"
+          >
+            <span>{t.login.gatewayLoginBtn}</span>
+          </button>
+        </div>
+
+        {publicServiceModal}
+      </main>
+    );
+  }
+
   /* Video 00:02–00:03 Pre-Login Entry Gateway */
   if (!challenge && view === "gateway") {
-    const publicCards = [
-      {
-        title: "Manage Digital Identity",
-        icon: <ApkAssetIcon name="photo_card.svg" size={34} className="h-8 w-8" />,
-      },
-      {
-        title: "Travel for Visitors",
-        icon: <TravelFoldMapIcon className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
-      },
-      {
-        title: "Authentication Services",
-        icon: <ApkAssetIcon name="fingerprint.svg" size={34} className="h-8 w-8" />,
-      },
-      {
-        title: "View Digital Documents",
-        icon: <ApkAssetIcon name="qr_scan.svg" size={34} className="h-8 w-8" />,
-      },
-    ];
+    const publicCards = allPublicServices.slice(0, 4);
 
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F6F8] text-slate-900 dark:bg-[#191919] dark:text-white">
@@ -307,7 +478,7 @@ export default function LoginPage() {
               </h2>
               <button
                 type="button"
-                onClick={enterCredentialsForm}
+                onClick={() => setView("public-services")}
                 className="font-ui-oblique text-[13px] font-semibold text-[#00653B] dark:text-slate-200"
               >
                 {t.dashboard.seeAll}
@@ -319,7 +490,9 @@ export default function LoginPage() {
                 <button
                   key={card.title}
                   type="button"
-                  onClick={enterCredentialsForm}
+                  onClick={() =>
+                    setSelectedPublicService({ title: card.title, desc: card.desc })
+                  }
                   className="flex min-h-[122px] flex-col justify-between rounded-[16px] bg-white p-4 text-start shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:ring-2 hover:ring-[#00653B]/30 dark:bg-[#313235]"
                 >
                   <div className="text-[#00653B] dark:text-[#B3E2CA]">{card.icon}</div>
@@ -335,6 +508,8 @@ export default function LoginPage() {
             {t.login.gatewayPoweredBy}
           </p>
         </section>
+
+        {publicServiceModal}
 
         {gatewaySettingsOpen && (
           <div
