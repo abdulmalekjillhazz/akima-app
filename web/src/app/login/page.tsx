@@ -16,13 +16,12 @@ import {
   RefreshCw,
   Search,
   Settings,
-  ShieldCheck,
+  User,
   X,
 } from "lucide-react";
 import { BrandHeaderLogos, BrandMarkIcon } from "@/components/BrandMark";
 import { BrandLoader } from "@/components/BrandLoader";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
-import { TravelFoldMapIcon } from "@/components/PortalIcons";
 import {
   loginUser,
   resendOtp,
@@ -40,6 +39,72 @@ function formatCountdown(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function NafathWordmarkIcon({ className = "h-6 w-auto" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 86 38"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* ذ */}
+      <path
+        d="M5 19h11c1.6 0 2.6 1 2.6 2.6v4.8c0 1.8-1 2.9-2.8 2.9H4.8"
+        stroke="#2ED1B2"
+        strokeWidth="4.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="13.5" cy="10.5" r="2.7" fill="#2ED1B2" />
+      {/* ا */}
+      <path
+        d="M27.5 7v22"
+        stroke="#2ED1B2"
+        strokeWidth="4.4"
+        strokeLinecap="round"
+      />
+      {/* ف */}
+      <path
+        d="M56 29H37.5c-1.8 0-3-1.2-3-3v-3.5c0-3.2 2.4-5.4 5.8-5.4h2.2c2.5 0 4.3 1.8 4.3 4.2v4.7"
+        stroke="#2ED1B2"
+        strokeWidth="4.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="40.5" cy="10.5" r="2.7" fill="#2ED1B2" />
+      {/* ن */}
+      <path
+        d="M56 29h14.5c2.2 0 3.5-1.3 3.5-3.5V18"
+        stroke="#2ED1B2"
+        strokeWidth="4.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="67.5" cy="10.5" r="2.7" fill="#2ED1B2" />
+    </svg>
+  );
+}
+
+function NicStarburstIcon({ className = "h-5 w-5" }: { className?: string }) {
+  const rays = 12;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      {Array.from({ length: rays }).map((_, idx) => {
+        const angle = (idx * 2 * Math.PI) / rays;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        return (
+          <g key={idx}>
+            <circle cx={12 + cos * 3.8} cy={12 + sin * 3.8} r="0.75" fill="#7DD3AC" />
+            <circle cx={12 + cos * 6.5} cy={12 + sin * 6.5} r="0.75" fill="#22C55E" />
+            <circle cx={12 + cos * 9.3} cy={12 + sin * 9.3} r="0.7" fill="#38BDF8" />
+          </g>
+        );
+      })}
+    </svg>
+  );
 }
 
 export default function LoginPage() {
@@ -221,14 +286,9 @@ export default function LoginPage() {
 
   const allPublicServices = [
     {
-      title: "Manage Digital Identity",
-      desc: "View and manage your digital identity credentials and verification status.",
-      icon: <ApkAssetIcon name="photo_card.svg" size={34} className="h-8 w-8" />,
-    },
-    {
-      title: t.dashboard.services.travel_permit.title,
-      desc: t.dashboard.services.travel_permit.desc,
-      icon: <TravelFoldMapIcon className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
+      title: t.login.publicManageIdentityTitle,
+      desc: t.login.publicManageIdentityDesc,
+      icon: <User className="h-8 w-8 stroke-[1.5] text-[#00653B] dark:text-[#B3E2CA]" />,
     },
     {
       title: t.dashboard.catalogueServices.authenticationServices,
@@ -236,8 +296,13 @@ export default function LoginPage() {
       icon: <ApkAssetIcon name="fingerprint.svg" size={34} className="h-8 w-8" />,
     },
     {
-      title: "View Digital Documents",
-      desc: "Preview your digital Resident ID, Driving License, and QR pass.",
+      title: t.login.publicTravelVisitorsTitle,
+      desc: t.dashboard.services.travel_permit.desc,
+      icon: <ApkAssetIcon name="travel.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: t.login.publicViewDocumentsTitle,
+      desc: t.login.publicViewDocumentsDesc,
       icon: <ApkAssetIcon name="qr_scan.svg" size={34} className="h-8 w-8" />,
     },
     {
@@ -395,19 +460,25 @@ export default function LoginPage() {
 
   /* Video 00:02–00:03 Pre-Login Entry Gateway */
   if (!challenge && view === "gateway") {
-    const publicCards = allPublicServices.slice(0, 4);
-
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F6F8] text-slate-900 dark:bg-[#191919] dark:text-white">
-        <section className="quick-access-arches bg-[#00653B] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+0.9rem)] text-white">
-          <div className="flex items-center justify-end gap-1">
+        <section className="relative overflow-hidden rounded-b-[28px] bg-[#00653B] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+0.9rem)] text-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/absher/images/header_pattern.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-0 h-56 w-56 select-none object-cover object-left-top opacity-[0.14] brightness-0 invert"
+          />
+
+          <div className="relative z-10 flex items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={() => setGatewaySettingsOpen(true)}
               aria-label="Settings"
               className="rounded-xl p-2 text-white transition hover:bg-white/15"
             >
-              <Settings className="h-[22px] w-[22px] stroke-[1.75]" />
+              <Settings className="h-[23px] w-[23px] stroke-[1.55]" />
             </button>
             <button
               type="button"
@@ -415,45 +486,53 @@ export default function LoginPage() {
               aria-label={t.nav.notifications}
               className="rounded-xl p-2 text-white transition hover:bg-white/15"
             >
-              <Bell className="h-[22px] w-[22px] stroke-[1.75]" />
+              <Bell className="h-[23px] w-[23px] stroke-[1.55]" />
             </button>
           </div>
 
-          <div className="mt-5 flex flex-col items-center">
-            <BrandHeaderLogos variant="login" brandName={t.brandName} />
-            <h1 className="mt-3.5 text-center text-[22px] font-extrabold tracking-tight text-white">
+          <div className="relative z-10 mt-3 flex flex-col items-center">
+            <BrandHeaderLogos
+              variant="login"
+              brandName={t.brandName}
+              lightOnDarkBackground
+            />
+            <h1 className="mt-3.5 text-center text-[21px] font-extrabold tracking-tight text-white">
               {t.brandName} {t.login.gatewayTitle}
             </h1>
           </div>
 
-          <div className="mt-6 space-y-3">
+          <div className="relative z-10 mt-6 space-y-3">
             <button
               type="button"
               onClick={() => setInfo(t.login.gatewaySsoHint)}
-              className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] border border-white/20 bg-black/25 text-[14.5px] font-semibold text-white/95 backdrop-blur-xs transition hover:bg-black/35"
+              className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-3 rounded-[14px] bg-[#313335] text-[14.5px] font-semibold text-white transition hover:bg-[#3A3D3F]"
             >
-              <ShieldCheck className="h-5 w-5 text-[#B3E2CA]" />
+              <NafathWordmarkIcon className="h-[22px] w-auto shrink-0" />
               <span>{t.login.gatewaySsoBtn}</span>
             </button>
 
             <button
               type="button"
               onClick={enterCredentialsForm}
-              className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-white/90 text-[15px] font-bold text-[#191919] shadow-sm transition hover:bg-white dark:bg-[#B8C4BE] dark:text-[#151817] dark:hover:bg-[#CAD6D0]"
+              className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[#B3E2CA] text-[15px] font-bold text-[#151817] shadow-sm transition hover:bg-[#A3D9BE]"
             >
-              <BrandMarkIcon className="h-5 w-4 text-[#00653B]" brandName={t.brandName} />
+              <BrandMarkIcon
+                className="h-[22px] w-auto"
+                brandName={t.brandName}
+                preserveOriginalColor
+              />
               <span>{t.login.gatewayLoginBtn}</span>
             </button>
           </div>
 
           {info && (
-            <div className="mt-3 rounded-xl bg-black/25 px-3.5 py-2.5 text-center text-xs text-emerald-100">
+            <div className="relative z-10 mt-3 rounded-xl bg-black/25 px-3.5 py-2.5 text-center text-xs text-emerald-100">
               {info}
             </div>
           )}
         </section>
 
-        <section className="flex flex-1 flex-col justify-between px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-5">
+        <section className="flex flex-1 flex-col justify-between px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-6">
           <div>
             <div className="flex items-center justify-between">
               <h2 className="text-[18px] font-extrabold text-slate-900 dark:text-white">
@@ -462,21 +541,21 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setView("public-services")}
-                className="font-ui-oblique text-[13px] font-semibold text-[#00653B] dark:text-slate-200"
+                className="font-ui-oblique text-[13.5px] font-semibold text-[#00653B] dark:text-[#B3E2CA]"
               >
                 {t.dashboard.seeAll}
               </button>
             </div>
 
-            <div className="mt-3.5 grid grid-cols-2 gap-3.5">
-              {publicCards.map((card) => (
+            <div className="-mx-5 mt-3.5 grid auto-cols-[43%] grid-flow-col grid-rows-2 gap-3.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {allPublicServices.map((card) => (
                 <button
                   key={card.title}
                   type="button"
                   onClick={() =>
                     setSelectedPublicService({ title: card.title, desc: card.desc })
                   }
-                  className="flex min-h-[122px] flex-col justify-between rounded-[16px] bg-white p-4 text-start shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:ring-2 hover:ring-[#00653B]/30 dark:bg-[#313235]"
+                  className="flex min-h-[124px] flex-col justify-between rounded-[16px] bg-white p-4 text-start shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:ring-2 hover:ring-[#00653B]/30 dark:bg-[#313235]"
                 >
                   <div className="text-[#00653B] dark:text-[#B3E2CA]">{card.icon}</div>
                   <span className="font-ui-oblique text-[13.5px] font-semibold leading-snug text-slate-900 dark:text-white">
@@ -487,9 +566,12 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <p className="font-ui-oblique pt-6 text-center text-[11.5px] font-semibold text-slate-500 dark:text-slate-300">
-            {t.login.gatewayPoweredBy}
-          </p>
+          <div className="flex items-center justify-center gap-2 pt-6">
+            <p className="font-ui-oblique text-[11.5px] font-semibold text-slate-500 dark:text-slate-300">
+              {t.login.gatewayPoweredBy}
+            </p>
+            <NicStarburstIcon className="h-[18px] w-[18px] shrink-0" />
+          </div>
         </section>
 
         {publicServiceModal}

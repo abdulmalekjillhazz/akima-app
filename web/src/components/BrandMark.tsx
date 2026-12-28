@@ -17,22 +17,25 @@ export function BrandMarkIcon({
   className = "h-12 w-10",
   brandName = BRAND_CONFIG.nameEn,
   lightOnDarkBackground = false,
+  preserveOriginalColor = false,
 }: {
   className?: string;
   brandName?: string;
   lightOnDarkBackground?: boolean;
+  preserveOriginalColor?: boolean;
 }) {
   if (BRAND_CONFIG.primaryLogoSrc) {
+    const filterClass = preserveOriginalColor
+      ? ""
+      : lightOnDarkBackground
+        ? "brightness-0 invert"
+        : "dark:brightness-0 dark:invert";
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={BRAND_CONFIG.primaryLogoSrc}
         alt={brandName}
-        className={`${className} object-contain ${
-          lightOnDarkBackground
-            ? "brightness-0 invert"
-            : "dark:brightness-0 dark:invert"
-        }`}
+        className={`${className} object-contain ${filterClass}`}
       />
     );
   }
