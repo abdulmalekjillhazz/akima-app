@@ -44,7 +44,7 @@ function formatCountdown(seconds: number): string {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { lang, toggleLang, t, isRtl } = useLang();
+  const { lang, setLang, t, isRtl } = useLang();
   const [view, setView] = useState<"gateway" | "public-services" | "form">("gateway");
   const [transitioning, setTransitioning] = useState(false);
   const [publicSearch, setPublicSearch] = useState("");
@@ -336,14 +336,7 @@ export default function LoginPage() {
           <h1 className="text-[17px] font-extrabold tracking-tight">
             {t.login.gatewayPublicTitle}
           </h1>
-          <button
-            type="button"
-            onClick={toggleLang}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold text-[#006B44] dark:text-[#7DD3AC]"
-          >
-            <Languages className="h-4 w-4" />
-            {lang === "en" ? "العربية" : "English"}
-          </button>
+          <div className="w-10" aria-hidden="true" />
         </header>
 
         <p className="font-ui-oblique mt-2 text-xs text-slate-500 dark:text-slate-300">
@@ -407,33 +400,23 @@ export default function LoginPage() {
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F6F8] text-slate-900 dark:bg-[#191919] dark:text-white">
         <section className="quick-access-arches bg-[#00653B] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+0.9rem)] text-white">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-end gap-1">
             <button
               type="button"
-              onClick={toggleLang}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+              onClick={() => setGatewaySettingsOpen(true)}
+              aria-label="Settings"
+              className="rounded-xl p-2 text-white transition hover:bg-white/15"
             >
-              <Languages className="h-3.5 w-3.5" />
-              {lang === "en" ? "العربية" : "English"}
+              <Settings className="h-[22px] w-[22px] stroke-[1.75]" />
             </button>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setGatewaySettingsOpen(true)}
-                aria-label="Settings"
-                className="rounded-xl p-2 text-white transition hover:bg-white/15"
-              >
-                <Settings className="h-[22px] w-[22px] stroke-[1.75]" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setInfo(t.login.adminControlledNote)}
-                aria-label={t.nav.notifications}
-                className="rounded-xl p-2 text-white transition hover:bg-white/15"
-              >
-                <Bell className="h-[22px] w-[22px] stroke-[1.75]" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setInfo(t.login.adminControlledNote)}
+              aria-label={t.nav.notifications}
+              className="rounded-xl p-2 text-white transition hover:bg-white/15"
+            >
+              <Bell className="h-[22px] w-[22px] stroke-[1.75]" />
+            </button>
           </div>
 
           <div className="mt-5 flex flex-col items-center">
@@ -548,9 +531,7 @@ export default function LoginPage() {
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
-                      onClick={() => {
-                        if (lang !== "en") toggleLang();
-                      }}
+                      onClick={() => setLang("en")}
                       className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                         lang === "en"
                           ? "border-[#00653B] bg-[#00653B]/10 text-[#00653B] dark:border-[#B3E2CA] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]"
@@ -561,9 +542,7 @@ export default function LoginPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (lang !== "ar") toggleLang();
-                      }}
+                      onClick={() => setLang("ar")}
                       className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                         lang === "ar"
                           ? "border-[#00653B] bg-[#00653B]/10 text-[#00653B] dark:border-[#B3E2CA] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]"
@@ -632,14 +611,6 @@ export default function LoginPage() {
           className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-black/5 dark:text-slate-200 dark:hover:bg-white/10"
         >
           <ArrowLeft className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
-        </button>
-        <button
-          type="button"
-          onClick={toggleLang}
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold text-[#006B44] dark:text-[#7DD3AC]"
-        >
-          <Languages className="h-4 w-4" />
-          {lang === "en" ? "العربية" : "English"}
         </button>
       </header>
 
