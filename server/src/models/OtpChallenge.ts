@@ -2,7 +2,7 @@ import mongoose, { Document, Schema, Types } from "mongoose";
 
 export interface IOtpChallenge extends Document {
   userId: Types.ObjectId;
-  email: string;
+  email?: string;
   purpose: "register" | "login";
   referenceId: string;
   channel: "email" | "notification";
@@ -15,7 +15,7 @@ export interface IOtpChallenge extends Document {
 const OtpChallengeSchema = new Schema<IOtpChallenge>(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
-    email: { type: String, required: true, lowercase: true, trim: true },
+    email: { type: String, required: false, lowercase: true, trim: true, default: "" },
     purpose: { type: String, enum: ["register", "login"], required: true },
     referenceId: { type: String, required: true, trim: true },
     channel: { type: String, enum: ["email", "notification"], default: "notification" },

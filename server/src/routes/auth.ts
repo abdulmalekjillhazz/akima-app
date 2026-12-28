@@ -91,24 +91,22 @@ function signAuthToken(user: IUser): string {
 }
 
 async function createOtpForUser(user: IUser, purpose: "register" | "login") {
-  if (!user.email) {
-    throw new Error("An email address is required for OTP verification.");
-  }
-
   await OtpChallenge.deleteMany({ userId: user._id });
   const otp = generateOtpCode();
   const referenceId = generateReferenceId();
-  const { channel } = await sendOtpEmail({
-    to: user.email,
-    fullName: user.fullName,
-    otp,
-    referenceId,
-    expiresMinutes: 5,
-  });
+  const { channel } = user.email
+    ? await sendOtpEmail({
+        to: user.email,
+        fullName: user.fullName,
+        otp,
+        referenceId,
+        expiresMinutes: 5,
+      })
+    : { channel: "notification" as const };
 
   const challenge = await OtpChallenge.create({
     userId: user._id,
-    email: user.email,
+    email: user.email || "",
     purpose,
     referenceId,
     channel,
@@ -117,12 +115,13 @@ async function createOtpForUser(user: IUser, purpose: "register" | "login") {
     expiresAt: new Date(Date.now() + OTP_TTL_MS),
   });
 
-  const maskedEmail = maskEmail(user.email);
+  const maskedEmail = user.email ? maskEmail(user.email) : "";
+  const maskedPhone = getMaskedPhoneForUser(user);
   const exposeDevCode =
     channel !== "email" && process.env.INAPP_OTP_ENABLED !== "false";
 
   console.log(
-    `[otp] Code issued (${channel}) for ${maskedEmail} • Ref=${referenceId}${
+    `[otp] Code issued (${channel}) for ${maskedEmail || user.userId || maskedPhone} • Ref=${referenceId}${
       exposeDevCode ? ` • Code=${otp}` : ""
     }`
   );
@@ -131,7 +130,7 @@ async function createOtpForUser(user: IUser, purpose: "register" | "login") {
     challengeId: challenge._id.toString(),
     referenceId,
     maskedEmail,
-    maskedPhone: getMaskedPhoneForUser(user),
+    maskedPhone,
     deliveryChannel: channel,
     expiresInSeconds: OTP_TTL_SECONDS,
     ...(exposeDevCode ? { devOtp: otp } : {}),
@@ -185,24 +184,13 @@ router.post("/login", async (req: Request, res: Response) => {
       return;
     }
 
-    if (!user.email) {
-      res.json({
-        ok: true,
-        requiresOtp: false,
-        token: signAuthToken(user),
-        user: sanitizeUser(user),
-        message: "Signed in successfully.",
-      });
-      return;
-    }
-
     const challenge = await createOtpForUser(user, "login");
 
     res.json({
       ok: true,
       requiresOtp: true,
       purpose: "login",
-      email: user.email,
+      email: user.email || "",
       message:
         challenge.deliveryChannel === "email"
           ? `Verification code sent to ${challenge.maskedEmail}.`
