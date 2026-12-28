@@ -33,10 +33,13 @@ app.use(
       // Allow Capacitor mobile origins (capacitor://localhost, https://localhost, http://localhost) and same-origin
       if (
         !origin ||
+        origin === "null" ||
         allowedOrigins.includes(origin) ||
         origin === "capacitor://localhost" ||
         origin === "http://localhost" ||
-        origin === "https://localhost"
+        origin === "https://localhost" ||
+        origin.startsWith("file://") ||
+        origin.endsWith(".vercel.app")
       ) {
         callback(null, true);
         return;

@@ -1,5 +1,18 @@
+import { CapacitorHttp } from "@capacitor/core";
 import { getRuntimePlatform } from "./platform";
 import { getCustomApiUrl } from "./storage";
+
+const DEFAULT_NATIVE_API_URL = "https://akima-app.vercel.app";
+
+class ApiHttpError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiHttpError";
+  }
+}
 
 export interface ApiHealthResponse {
   ok: boolean;
@@ -223,11 +236,11 @@ export function getApiBaseUrl(): string {
 
   const { isNative } = getRuntimePlatform();
   if (isNative) {
-    const nativeConfigured = process.env.NEXT_PUBLIC_NATIVE_API_URL?.trim();
-    return nativeConfigured || "https://akima-app.vercel.app";
+    const nativeConfigured = process.env.NEXT_PUBLIC_NATIVE_API_URL?.trim().replace(/\/+$/, "");
+    return nativeConfigured || DEFAULT_NATIVE_API_URL;
   }
 
-  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
   if (configured) return configured;
 
   if (
@@ -242,12 +255,87 @@ export function getApiBaseUrl(): string {
   return "http://localhost:4000";
 }
 
+function parseJsonBody(body?: BodyInit | null): unknown {
+  if (typeof body !== "string") return body;
+  try {
+    return JSON.parse(body);
+  } catch {
+    return body;
+  }
+}
+
+function base64ToBlob(base64: string, contentType: string): Blob {
+  const clean = base64.replace(/\s+/g, "");
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: contentType });
+}
+
+async function executeJsonRequest<T>(
+  baseUrl: string,
+  path: string,
+  options: RequestInit,
+  headers: Headers,
+  isNative: boolean,
+): Promise<T> {
+  const url = `${baseUrl}${path}`;
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+
+  if (isNative && !isFormData) {
+    const nativeHeaders: Record<string, string> = {};
+    headers.forEach((value, key) => {
+      nativeHeaders[key] = value;
+    });
+    const res = await CapacitorHttp.request({
+      url,
+      method: (options.method || "GET").toUpperCase(),
+      headers: nativeHeaders,
+      data: options.body !== undefined ? parseJsonBody(options.body) : undefined,
+      connectTimeout: 15000,
+      readTimeout: 25000,
+    });
+    const data =
+      typeof res.data === "string"
+        ? (() => {
+            try {
+              return JSON.parse(res.data);
+            } catch {
+              return {};
+            }
+          })()
+        : res.data || {};
+    if (res.status < 200 || res.status >= 300) {
+      throw new ApiHttpError(
+        res.status,
+        (data as { message?: string })?.message || `API returned status ${res.status}`,
+      );
+    }
+    return data as T;
+  }
+
+  const res = await fetch(url, {
+    ...options,
+    headers,
+    cache: "no-store",
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new ApiHttpError(res.status, data?.message || `API returned status ${res.status}`);
+  }
+  return data as T;
+}
+
 async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
   token?: string | null
 ): Promise<T> {
   const baseUrl = getApiBaseUrl();
+  const { isNative } = getRuntimePlatform();
   const headers = new Headers(options.headers);
   if (
     !headers.has("Content-Type") &&
@@ -260,17 +348,34 @@ async function apiRequest<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${baseUrl}${path}`, {
-    ...options,
-    headers,
-    cache: "no-store",
-  });
+  try {
+    return await executeJsonRequest<T>(baseUrl, path, options, headers, isNative);
+  } catch (err) {
+    if (err instanceof ApiHttpError) {
+      throw err;
+    }
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.message || `API returned status ${res.status}`);
+    if (isNative && baseUrl !== DEFAULT_NATIVE_API_URL) {
+      try {
+        return await executeJsonRequest<T>(
+          DEFAULT_NATIVE_API_URL,
+          path,
+          options,
+          headers,
+          true,
+        );
+      } catch (fallbackErr) {
+        if (fallbackErr instanceof ApiHttpError) {
+          throw fallbackErr;
+        }
+      }
+    }
+
+    const detail = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `Unable to reach server (${baseUrl}). ${detail}`,
+    );
   }
-  return data as T;
 }
 
 export async function fetchProtectedAsset(
@@ -279,13 +384,45 @@ export async function fetchProtectedAsset(
   download = false
 ): Promise<Blob> {
   const query = download ? "?download=1" : "";
-  const response = await fetch(
-    `${getApiBaseUrl()}/api/assets/${encodeURIComponent(assetId)}/content${query}`,
-    {
+  const path = `/api/assets/${encodeURIComponent(assetId)}/content${query}`;
+  const baseUrl = getApiBaseUrl();
+  const { isNative } = getRuntimePlatform();
+
+  if (isNative) {
+    const res = await CapacitorHttp.request({
+      url: `${baseUrl}${path}`,
+      method: "GET",
       headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
+      responseType: "blob",
+      connectTimeout: 15000,
+      readTimeout: 25000,
+    });
+    if (res.status < 200 || res.status >= 300) {
+      const parsed =
+        typeof res.data === "string"
+          ? (() => {
+              try {
+                return JSON.parse(res.data) as { message?: string };
+              } catch {
+                return {};
+              }
+            })()
+          : (res.data as { message?: string });
+      throw new Error(parsed?.message || `API returned status ${res.status}`);
     }
-  );
+    const ctHeader =
+      res.headers?.["Content-Type"] ||
+      res.headers?.["content-type"] ||
+      "application/octet-stream";
+    if (typeof res.data === "string") {
+      return base64ToBlob(res.data, ctHeader);
+    }
+  }
+
+  const response = await fetch(`${baseUrl}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw new Error(data?.message || `API returned status ${response.status}`);

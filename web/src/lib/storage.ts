@@ -126,13 +126,17 @@ export function clearAuthSession(): void {
 
 export function getCustomApiUrl(): string | null {
   if (typeof window === "undefined") return null;
-  const v = localStorage.getItem(API_URL_KEY)?.trim();
-  return v || null;
+  const v = localStorage.getItem(API_URL_KEY)?.trim().replace(/\/+$/, "");
+  if (!v) return null;
+  if (Capacitor.isNativePlatform() && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(v)) {
+    return null;
+  }
+  return v;
 }
 
 export function setCustomApiUrl(url: string | null): void {
   if (typeof window === "undefined") return;
-  const clean = url?.trim();
+  const clean = url?.trim().replace(/\/+$/, "");
   if (!clean) {
     localStorage.removeItem(API_URL_KEY);
     void removeNativePref(API_URL_KEY);
