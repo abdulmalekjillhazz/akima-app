@@ -9,9 +9,7 @@ import {
   ChevronRight,
   Copy,
   CreditCard,
-  Download,
   FileText,
-  Loader2,
   Moon,
   User,
   UserRound,
@@ -22,7 +20,6 @@ import { BrandLoader } from "@/components/BrandLoader";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
 import { useLang } from "@/components/LanguageContext";
 import {
-  downloadProtectedAsset,
   fetchCurrentUser,
   fetchMyAssets,
   type AeroUser,
@@ -90,7 +87,6 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [subView, setSubView] = useState<ProfileSubView>("main");
   const [subLoading, setSubLoading] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [openAccordion, setOpenAccordion] = useState<
@@ -142,19 +138,6 @@ export default function ProfilePage() {
       })
       .finally(() => setLoading(false));
   }, [t.profile.loadFailed, t.profile.signInRequired]);
-
-  const handleDownload = async (asset: UserAssetItem) => {
-    if (!token) return;
-    setBusy(`download-${asset.id}`);
-    setError(null);
-    try {
-      await downloadProtectedAsset(token, asset.id, asset.originalName);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.profile.downloadFailed);
-    } finally {
-      setBusy(null);
-    }
-  };
 
   if (loading) {
     return <BrandLoader label={t.login.loadingInfo} />;
@@ -222,23 +205,6 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
-      {asset && (
-        <div className="flex items-center gap-2 p-4">
-          <button
-            type="button"
-            onClick={() => void handleDownload(asset)}
-            disabled={busy === `download-${asset.id}`}
-            className="font-ui-oblique inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-60 dark:bg-white/10 dark:text-slate-200"
-          >
-            {busy === `download-${asset.id}` ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Download className="h-3.5 w-3.5" />
-            )}
-            {t.profile.download}
-          </button>
-        </div>
-      )}
     </div>
   );
 
