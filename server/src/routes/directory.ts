@@ -75,7 +75,7 @@ router.get("/", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/", async (req: Request, res: Response) => {
+router.post("/", requireAdmin, async (req: Request, res: Response) => {
   if (!isDbReady(res)) return;
 
   try {
@@ -156,7 +156,7 @@ router.patch("/:id", requireAdmin, async (req: Request, res: Response) => {
   }
 });
 
-router.delete("/:id", async (req: Request, res: Response) => {
+router.delete("/:id", requireAdmin, async (req: Request, res: Response) => {
   if (!isDbReady(res)) return;
 
   try {

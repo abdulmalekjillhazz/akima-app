@@ -859,67 +859,47 @@ export default function AdminControlPanelPage() {
                       </div>
                     </label>
                     <div className="grid gap-2.5 border-t border-slate-200 pt-3 sm:grid-cols-2 dark:border-white/10">
-                      <input
-                        type="text"
-                        placeholder="Sponsor Name"
-                        value={editedDetails.sponsorName || ""}
-                        onChange={(e) => setEditedDetails((d) => ({ ...d, sponsorName: e.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
-                      />
-                      <input
-                        type="text"
-                        dir="ltr"
-                        placeholder="Sponsor ID Number"
-                        value={editedDetails.sponsorId || ""}
-                        onChange={(e) => setEditedDetails((d) => ({ ...d, sponsorId: e.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Birth Country/Region"
-                        value={editedDetails.birthCountry || ""}
-                        onChange={(e) => setEditedDetails((d) => ({ ...d, birthCountry: e.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
-                      />
-                      <input
-                        type="text"
-                        dir="ltr"
-                        placeholder="Date of Birth (DD/MM/YYYY)"
-                        value={editedDetails.dateOfBirth || ""}
-                        onChange={(e) => setEditedDetails((d) => ({ ...d, dateOfBirth: e.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Marital Status (e.g. SINGLE)"
-                        value={editedDetails.maritalStatus || ""}
-                        onChange={(e) => setEditedDetails((d) => ({ ...d, maritalStatus: e.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
-                      />
-                      <input
-                        type="text"
-                        dir="ltr"
-                        placeholder="Blood Type (e.g. B+)"
-                        value={editedDetails.bloodType || ""}
-                        onChange={(e) => setEditedDetails((d) => ({ ...d, bloodType: e.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
-                      />
-                      <input
-                        type="text"
-                        dir="ltr"
-                        placeholder="Passport Number"
-                        value={editedDetails.passportNumber || ""}
-                        onChange={(e) => setEditedDetails((d) => ({ ...d, passportNumber: e.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
-                      />
-                      <input
-                        type="text"
-                        dir="ltr"
-                        placeholder="Passport Expiry (DD/MM/YYYY)"
-                        value={editedDetails.passportExpiry || ""}
-                        onChange={(e) => setEditedDetails((d) => ({ ...d, passportExpiry: e.target.value }))}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
-                      />
+                      {(
+                        [
+                          { key: "sponsorName", label: "Sponsor Name", ltr: false },
+                          { key: "sponsorId", label: "Sponsor ID Number", ltr: true },
+                          { key: "birthCity", label: "Birth City", ltr: false },
+                          { key: "birthCountry", label: "Birth Country/Region", ltr: false },
+                          { key: "dateOfBirth", label: "Date of Birth (DD/MM/YYYY)", ltr: true },
+                          { key: "maritalStatus", label: "Marital Status (e.g. SINGLE)", ltr: false },
+                          { key: "religion", label: "Religion", ltr: false },
+                          { key: "sponsorshipTransfers", label: "Sponsorship Transfers", ltr: true },
+                          { key: "workPermit", label: "Work Permit", ltr: false },
+                          { key: "travelStatus", label: "Travel Status (e.g. Inside)", ltr: false },
+                          { key: "borderNumber", label: "Border Number", ltr: true },
+                          { key: "bloodType", label: "Blood Type (e.g. B+)", ltr: true },
+                          { key: "idIssueDate", label: "Resident ID Issuing Date", ltr: true },
+                          { key: "idExpiry", label: "Resident ID Expiry (DD/MM/YYYY)", ltr: true },
+                          { key: "licenseType", label: "License Type (e.g. Motorcycle)", ltr: false },
+                          { key: "licenseIssueDate", label: "License Issuing Date", ltr: true },
+                          { key: "licenseExpiry", label: "License Expiry (DD/MM/YYYY)", ltr: true },
+                          { key: "passportNumber", label: "Passport Number", ltr: true },
+                          { key: "passportIssueDate", label: "Passport Issuing Date", ltr: true },
+                          { key: "passportExpiry", label: "Passport Expiry (DD/MM/YYYY)", ltr: true },
+                          { key: "passportStatus", label: "Passport Status", ltr: false },
+                          { key: "healthIssueDate", label: "Health Insurance Issuing Date", ltr: true },
+                          { key: "healthExpiryDate", label: "Health Insurance Expiry Date", ltr: true },
+                          { key: "hajjStatus", label: "Hajj Status (e.g. Eligible for Hajj)", ltr: false },
+                          { key: "lastHajjYear", label: "Last Hajj Year", ltr: true },
+                        ] as const
+                      ).map((field) => (
+                        <input
+                          key={field.key}
+                          type="text"
+                          dir={field.ltr ? "ltr" : undefined}
+                          placeholder={field.label}
+                          value={editedDetails[field.key] || ""}
+                          onChange={(e) =>
+                            setEditedDetails((d) => ({ ...d, [field.key]: e.target.value }))
+                          }
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-white/10 dark:bg-[#242827]"
+                        />
+                      ))}
                     </div>
                     <div className="flex gap-2">
                       <button

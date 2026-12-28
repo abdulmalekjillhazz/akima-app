@@ -4,13 +4,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowRight,
   CreditCard,
+  FileText,
   Loader2,
   LogIn,
   QrCode,
   RefreshCw,
-  ShieldCheck,
   WifiOff,
   X,
 } from "lucide-react";
@@ -130,10 +129,19 @@ export default function PassPage() {
   const qrContent = pass.qrPayload || `ABSHER:PASS:${pass.passCode}`;
   const idCardAsset = assets.find((a) => a.kind === "id-card");
   const licenseAsset = assets.find((a) => a.kind === "driving-license");
-  const profilePhotoAsset = assets.find((a) => a.kind === "profile-photo");
 
   const idExpired = isDocumentExpired(user?.details?.idExpiry);
   const licenseExpired = isDocumentExpired(user?.details?.licenseExpiry);
+
+  const hasIdCard = Boolean(
+    idCardAsset || user?.details?.idIssueDate?.trim() || user?.details?.idExpiry?.trim(),
+  );
+  const hasLicense = Boolean(
+    licenseAsset ||
+      user?.details?.licenseType?.trim() ||
+      user?.details?.licenseIssueDate?.trim() ||
+      user?.details?.licenseExpiry?.trim(),
+  );
 
   const formattedUpdated = lastUpdated
     ? lastUpdated.toLocaleString("en-US", {
@@ -155,64 +163,18 @@ export default function PassPage() {
     setViewerSlide("card");
   };
 
-  const renderFallbackCardFace = (kind: DocKind, rotated = false) => {
+  const renderMetadataNoticeCard = (kind: DocKind) => {
     const isId = kind === "id-card";
     return (
-      <div
-        className={`relative overflow-hidden rounded-[18px] border border-slate-200 bg-gradient-to-br from-[#F7FAF8] via-[#FFFFFF] to-[#E6F1EB] text-slate-900 shadow-md ${
-          rotated ? "h-full w-full p-5" : "aspect-[1.58/1] p-4"
-        }`}
-      >
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.1]">
-          <BrandSealWatermark className="h-44 w-44 text-[#00653B]" />
+      <div className="flex aspect-[1.58/1] flex-col items-center justify-center gap-2 bg-[#2B2D2F] p-5 text-center text-white">
+        <FileText className="h-8 w-8 text-[#B3E2CA]" />
+        <div className="font-ui-oblique text-sm font-bold">
+          {isId ? t.home.idCard : t.home.drivingLicense}
         </div>
-        <div className="relative z-10 flex h-full flex-col justify-between">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-[12px] font-bold text-[#00653B]">
-                {isId ? "هوية مقيم" : "رخصة سياقة"}
-              </div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                {isId ? t.home.idCard : t.home.drivingLicense}
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <BrandMarkIcon className="h-5 w-auto" preserveOriginalColor />
-            </div>
-          </div>
-
-          <div className="flex items-end gap-3">
-            <div className="h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-300 bg-slate-100">
-              {profilePhotoAsset ? (
-                <ProtectedAssetImage
-                  token={token}
-                  assetId={profilePhotoAsset.id}
-                  revision={profilePhotoAsset.updatedAt}
-                  alt={pass.holderName}
-                  unavailableText=""
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-[#00653B]">
-                  {pass.holderName.slice(0, 2).toUpperCase()}
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1 space-y-0.5 text-[11px]">
-              <div className="truncate text-[13px] font-extrabold uppercase text-slate-900">
-                {pass.holderName}
-              </div>
-              <div dir="ltr" className="font-mono text-xs font-bold text-[#00653B]">
-                {user?.userId || pass.passCode}
-              </div>
-              <div className="text-[10px] text-slate-600">
-                {isId
-                  ? `Expiry: ${user?.details?.idExpiry || "Valid"}`
-                  : `Type: ${user?.details?.licenseType || "Private"}`}
-              </div>
-            </div>
-            <QrPreview value={qrContent} size={52} compact />
-          </div>
+        <div className="font-ui-oblique text-xs text-slate-300">
+          {isId
+            ? `Expiry: ${user?.details?.idExpiry || "—"}`
+            : `Type: ${user?.details?.licenseType || "—"} • Expiry: ${user?.details?.licenseExpiry || "—"}`}
         </div>
       </div>
     );
@@ -224,18 +186,26 @@ export default function PassPage() {
     expired: boolean;
     asset?: UserAssetItem;
   }[] = [
-    {
-      kind: "id-card",
-      title: t.home.idCard,
-      expired: idExpired,
-      asset: idCardAsset,
-    },
-    {
-      kind: "driving-license",
-      title: t.home.drivingLicense,
-      expired: licenseExpired,
-      asset: licenseAsset,
-    },
+    ...(hasIdCard
+      ? [
+          {
+            kind: "id-card" as const,
+            title: t.home.idCard,
+            expired: idExpired,
+            asset: idCardAsset,
+          },
+        ]
+      : []),
+    ...(hasLicense
+      ? [
+          {
+            kind: "driving-license" as const,
+            title: t.home.drivingLicense,
+            expired: licenseExpired,
+            asset: licenseAsset,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -277,6 +247,17 @@ export default function PassPage() {
         </div>
       )}
 
+      {docSections.length === 0 ? (
+        <div className="flex min-h-[48vh] flex-col items-center justify-center text-center">
+          <FileText className="h-14 w-14 text-slate-400 dark:text-slate-200" />
+          <h2 className="mt-4 text-base font-extrabold text-slate-900 dark:text-white">
+            No Digital Documents
+          </h2>
+          <p className="font-ui-oblique mt-1.5 max-w-xs text-xs text-slate-500 dark:text-slate-300">
+            Once your administrator uploads your digital documents, they will display here.
+          </p>
+        </div>
+      ) : (
       <div className="space-y-6">
         {docSections.map((doc) => (
           <section key={doc.kind} className="space-y-2.5">
@@ -300,7 +281,7 @@ export default function PassPage() {
                   />
                 </div>
               ) : (
-                renderFallbackCardFace(doc.kind)
+                renderMetadataNoticeCard(doc.kind)
               )}
 
               {doc.expired && (
@@ -318,6 +299,7 @@ export default function PassPage() {
           </section>
         ))}
       </div>
+      )}
 
       {/* Fullscreen Rotated Card / Centered QR Viewer matching 18_ & 19_ */}
       {viewerDoc && (
@@ -356,7 +338,7 @@ export default function PassPage() {
                       />
                     </div>
                   ) : (
-                    renderFallbackCardFace(viewerDoc.kind)
+                    renderMetadataNoticeCard(viewerDoc.kind)
                   )}
                 </div>
               </div>
@@ -371,14 +353,6 @@ export default function PassPage() {
                     {t.home.verifyQrHint}
                   </p>
                 </div>
-                <Link
-                  href={`/verify?code=${encodeURIComponent(pass.passCode)}`}
-                  onClick={() => setViewerDoc(null)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#B3E2CA] px-4 py-2 text-xs font-bold text-[#003820]"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5" /> {t.pass.testVerify}
-                  <ArrowRight className={`h-3.5 w-3.5 ${isRtl ? "rotate-180" : ""}`} />
-                </Link>
               </div>
             )}
           </div>

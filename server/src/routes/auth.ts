@@ -325,6 +325,14 @@ router.get("/me", requireAuth, async (req: Request, res: Response) => {
 router.patch("/me", requireAuth, async (req: Request, res: Response) => {
   if (!isDbReady(res)) return;
 
+  if (req.auth?.role !== "admin") {
+    res.status(403).json({
+      ok: false,
+      message: "Account profile details are managed strictly by the administrator.",
+    });
+    return;
+  }
+
   if (
     !req.body ||
     Object.keys(req.body).some((key) => key !== "fullName") ||

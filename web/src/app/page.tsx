@@ -93,21 +93,40 @@ export default function HomePage() {
   const profilePhoto = assets.find((asset) => asset.kind === "profile-photo");
   const idCard = assets.find((asset) => asset.kind === "id-card");
   const drivingLicense = assets.find((asset) => asset.kind === "driving-license");
+
+  const hasResidentIdDoc = Boolean(
+    idCard || user?.details?.idIssueDate?.trim() || user?.details?.idExpiry?.trim(),
+  );
+  const hasDrivingLicenseDoc = Boolean(
+    drivingLicense ||
+      user?.details?.licenseType?.trim() ||
+      user?.details?.licenseIssueDate?.trim() ||
+      user?.details?.licenseExpiry?.trim(),
+  );
+
   const documentCards = [
-    {
-      kind: "id-card" as const,
-      title: t.home.idCard,
-      asset: idCard,
-      expired: isDocumentExpired(user?.details?.idExpiry),
-      placeholderClass: "from-slate-500 to-slate-700",
-    },
-    {
-      kind: "driving-license" as const,
-      title: t.home.drivingLicense,
-      asset: drivingLicense,
-      expired: isDocumentExpired(user?.details?.licenseExpiry),
-      placeholderClass: "from-[#00A0B5] to-[#006B7D]",
-    },
+    ...(hasResidentIdDoc
+      ? [
+          {
+            kind: "id-card" as const,
+            title: t.home.idCard,
+            asset: idCard,
+            expired: isDocumentExpired(user?.details?.idExpiry),
+            placeholderClass: "from-slate-500 to-slate-700",
+          },
+        ]
+      : []),
+    ...(hasDrivingLicenseDoc
+      ? [
+          {
+            kind: "driving-license" as const,
+            title: t.home.drivingLicense,
+            asset: drivingLicense,
+            expired: isDocumentExpired(user?.details?.licenseExpiry),
+            placeholderClass: "from-[#00A0B5] to-[#006B7D]",
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -231,6 +250,13 @@ export default function HomePage() {
             {t.dashboard.seeAll}
           </Link>
         </div>
+        {documentCards.length === 0 ? (
+          <div className="rounded-[16px] bg-white px-4 py-5 text-center shadow-sm dark:bg-[#313235]">
+            <p className="font-ui-oblique text-xs font-semibold text-slate-500 dark:text-slate-300">
+              No Digital Documents
+            </p>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 gap-3.5">
           {documentCards.map((card) => {
             const cardFace = (
@@ -281,6 +307,7 @@ export default function HomePage() {
             );
           })}
         </div>
+        )}
       </section>
 
       <section className="relative -mx-4 mt-5 overflow-hidden bg-[#00653B] px-4 pb-6 pt-5 text-white">
@@ -493,13 +520,13 @@ export default function HomePage() {
               />
             </div>
             <div className="mx-auto flex w-full max-w-md justify-center">
-              <Link
-                href="/pass"
+              <button
+                type="button"
                 onClick={() => setViewerCard(null)}
-                className="font-ui-oblique rounded-full bg-[#B3E2CA] px-5 py-2.5 text-xs font-bold text-[#003820]"
+                className="font-ui-oblique rounded-full bg-[#B3E2CA] px-6 py-2.5 text-xs font-bold text-[#003820]"
               >
-                {t.home.manageDocuments}
-              </Link>
+                Close
+              </button>
             </div>
           </div>
         )}

@@ -6,11 +6,24 @@ export interface IUserProfileDetails {
   dateOfBirth?: string;
   maritalStatus?: string;
   religion?: string;
+  sponsorshipTransfers?: string;
+  workPermit?: string;
   sponsorName?: string;
   sponsorId?: string;
   bloodType?: string;
+  healthIssueDate?: string;
+  healthExpiryDate?: string;
+  hajjStatus?: string;
+  lastHajjYear?: string;
   passportNumber?: string;
+  passportIssueDate?: string;
   passportExpiry?: string;
+  passportStatus?: string;
+  idIssueDate?: string;
+  idExpiry?: string;
+  licenseType?: string;
+  licenseIssueDate?: string;
+  licenseExpiry?: string;
   travelStatus?: string;
   borderNumber?: string;
 }
@@ -38,11 +51,24 @@ const UserProfileDetailsSchema = new Schema<IUserProfileDetails>(
     dateOfBirth: { type: String, trim: true, maxlength: 32, default: "" },
     maritalStatus: { type: String, trim: true, maxlength: 32, default: "" },
     religion: { type: String, trim: true, maxlength: 40, default: "" },
+    sponsorshipTransfers: { type: String, trim: true, maxlength: 16, default: "" },
+    workPermit: { type: String, trim: true, maxlength: 60, default: "" },
     sponsorName: { type: String, trim: true, maxlength: 120, default: "" },
     sponsorId: { type: String, trim: true, maxlength: 40, default: "" },
     bloodType: { type: String, trim: true, maxlength: 12, default: "" },
+    healthIssueDate: { type: String, trim: true, maxlength: 32, default: "" },
+    healthExpiryDate: { type: String, trim: true, maxlength: 32, default: "" },
+    hajjStatus: { type: String, trim: true, maxlength: 60, default: "" },
+    lastHajjYear: { type: String, trim: true, maxlength: 16, default: "" },
     passportNumber: { type: String, trim: true, maxlength: 40, default: "" },
+    passportIssueDate: { type: String, trim: true, maxlength: 32, default: "" },
     passportExpiry: { type: String, trim: true, maxlength: 32, default: "" },
+    passportStatus: { type: String, trim: true, maxlength: 32, default: "" },
+    idIssueDate: { type: String, trim: true, maxlength: 32, default: "" },
+    idExpiry: { type: String, trim: true, maxlength: 32, default: "" },
+    licenseType: { type: String, trim: true, maxlength: 60, default: "" },
+    licenseIssueDate: { type: String, trim: true, maxlength: 32, default: "" },
+    licenseExpiry: { type: String, trim: true, maxlength: 32, default: "" },
     travelStatus: { type: String, trim: true, maxlength: 32, default: "" },
     borderNumber: { type: String, trim: true, maxlength: 40, default: "" },
   },

@@ -186,15 +186,17 @@ export function DirectoryView({ category }: { category: DirectoryCategory }) {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          aria-label={isFamily ? t.directory.addFamilyTitle : t.directory.addWorkerTitle}
-          title={isFamily ? t.directory.addFamilyTitle : t.directory.addWorkerTitle}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-black/5 hover:text-[#00653B] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-[#B3E2CA]"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            aria-label={isFamily ? t.directory.addFamilyTitle : t.directory.addWorkerTitle}
+            title={isFamily ? t.directory.addFamilyTitle : t.directory.addWorkerTitle}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-black/5 hover:text-[#00653B] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-[#B3E2CA]"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       <label className="flex h-12 items-center gap-3 rounded-full bg-[#E9ECEF] px-4 text-slate-600 dark:bg-[#494B4E] dark:text-slate-200">
@@ -264,33 +266,35 @@ export function DirectoryView({ category }: { category: DirectoryCategory }) {
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-2.5 dark:border-white/10">
-                {isAdmin && rec.status !== "active" && (
+              {isAdmin && (
+                <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-100 pt-2.5 dark:border-white/10">
+                  {rec.status !== "active" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleStatusChange(rec.id, "active")}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#006B44]/10 px-2.5 py-1 text-[11px] font-semibold text-[#006B44] hover:bg-[#006B44]/20 dark:bg-[#7DD3AC]/15 dark:text-[#7DD3AC]"
+                    >
+                      <CheckCircle2 className="h-3 w-3" /> {t.directory.activate}
+                    </button>
+                  )}
+                  {rec.status === "active" && (
+                    <button
+                      type="button"
+                      onClick={() => void handleStatusChange(rec.id, "suspended")}
+                      className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300"
+                    >
+                      <PauseCircle className="h-3 w-3" /> {t.directory.suspend}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => void handleStatusChange(rec.id, "active")}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#006B44]/10 px-2.5 py-1 text-[11px] font-semibold text-[#006B44] hover:bg-[#006B44]/20 dark:bg-[#7DD3AC]/15 dark:text-[#7DD3AC]"
+                    onClick={() => void handleDelete(rec.id)}
+                    className="ms-auto inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300"
                   >
-                    <CheckCircle2 className="h-3 w-3" /> {t.directory.activate}
+                    <Trash2 className="h-3 w-3" /> {t.directory.remove}
                   </button>
-                )}
-                {isAdmin && rec.status === "active" && (
-                  <button
-                    type="button"
-                    onClick={() => void handleStatusChange(rec.id, "suspended")}
-                    className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300"
-                  >
-                    <PauseCircle className="h-3 w-3" /> {t.directory.suspend}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(rec.id)}
-                  className="ms-auto inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300"
-                >
-                  <Trash2 className="h-3 w-3" /> {t.directory.remove}
-                </button>
-              </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
