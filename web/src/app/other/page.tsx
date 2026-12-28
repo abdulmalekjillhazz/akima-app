@@ -4,13 +4,12 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ChevronRight,
-  CreditCard,
+  CheckSquare,
   FileCheck2,
-  Info,
+  Landmark,
+  Layers,
   LogIn,
-  MapPin,
-  Package,
+  Pencil,
   Search,
   Shield,
   UserRound,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/components/LanguageContext";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
+import { SolidInfoBadge } from "@/components/PortalIcons";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
 import { clearEncryptedPassVault } from "@/lib/secureCache";
 import {
@@ -54,18 +54,52 @@ function SettingsToggle({
       onClick={onToggle}
       className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition ${
         checked
-          ? "border-[#84B89B] bg-[#7EA990]"
-          : "border-[#8E969B] bg-[#3A3B3E]"
+          ? "border-[#B3E2CA] bg-[#B3E2CA]"
+          : "border-[#9FA4A8] bg-[#3A3B3E]"
       } disabled:opacity-60`}
     >
       <span
         className={`inline-block h-5 w-5 transform rounded-full transition ${
           checked
-            ? "translate-x-[22px] bg-[#003820]"
-            : "translate-x-1 bg-[#B6BCC0]"
+            ? "translate-x-[22px] bg-[#191919]"
+            : "translate-x-1 bg-[#6B7075]"
         }`}
       />
     </button>
+  );
+}
+
+function AuthorizationsIcon({ className = "h-8 w-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <rect x="4" y="10" width="12" height="12" rx="2.5" />
+      <path d="m7.5 16 2 2 3.5-4" />
+      <rect x="12" y="4" width="12" height="12" rx="2.5" fill="var(--card-surface, #313235)" />
+      <path d="m16 8 4 4m0-4-4 4" />
+    </svg>
+  );
+}
+
+function FurijatIcon({ className = "h-8 w-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
+      <path d="M16 4c-3.5 3.5-5 8-3.5 13.5 1.2 4.5 4.5 7 9.5 8.5-4 1.5-8.5 1-11.5-2-3.5-3.5-4-9.5-1-14.5C11 6.5 13.5 5 16 4Z" fill="#16A34A" />
+      <path d="M23 7c-3 4-3.5 9-1.5 13.5 1.5 3.5 4 5.5 6.5 6.5-3.5 1-7.5 0-10-3-3-3.5-3-9 .5-13.5C20 8.5 21.5 7.5 23 7Z" fill="#D97706" />
+      <circle cx="19" cy="7.5" r="2.6" fill="#FACC15" />
+    </svg>
+  );
+}
+
+function EhsanIcon({ className = "h-8 w-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
+      <path d="M16 6c2 3 2 6.5 0 9.5-2-3-2-6.5 0-9.5Z" fill="#34D399" />
+      <path d="M9.5 10c3 1.5 5.2 4 6 7-3.2-.5-5.6-2.8-6-7Z" fill="#10B981" />
+      <path d="M22.5 10c-.4 4.2-2.8 6.5-6 7 .8-3 3-5.5 6-7Z" fill="#0EA5E9" />
+      <path d="M6.5 16.5c3.2.5 5.8 2.2 7.5 5-3.2.5-6-1.4-7.5-5Z" fill="#0284C7" />
+      <path d="M25.5 16.5c-1.5 3.6-4.3 5.5-7.5 5 1.7-2.8 4.3-4.5 7.5-5Z" fill="#0D9488" />
+      <text x="16" y="28" textAnchor="middle" fill="#0EA5E9" fontSize="6.5" fontWeight="700">إحسان</text>
+    </svg>
   );
 }
 
@@ -180,11 +214,21 @@ export default function OtherPage() {
     {
       title: "Document Delivery",
       href: "/profile",
-      icon: <Package className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]">
+          <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" />
+          <path d="M12 12 4 7.5M12 12l8-4.5M12 12v9M8 5.25l8 4.5" />
+        </svg>
+      ),
     },
   ];
 
-  const otherCatalogue = [
+  const otherCatalogue: {
+    title: string;
+    href: string;
+    icon: React.ReactNode;
+    hasStackBadge?: boolean;
+  }[] = [
     {
       title: t.home.qaTravelTitle,
       href: "/locations",
@@ -193,37 +237,59 @@ export default function OtherPage() {
     {
       title: "Manage Authorizations",
       href: "/dashboard",
-      icon: <ApkAssetIcon name="lock_stars.svg" size={32} className="h-8 w-8" />,
+      icon: <AuthorizationsIcon className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
     },
     {
-      title: "Manage Visit Permits",
+      title: "Donate with Furijat",
       href: "/dashboard",
-      icon: <ApkAssetIcon name="kaaba.svg" size={32} className="h-8 w-8" />,
+      icon: <FurijatIcon className="h-8 w-8" />,
     },
     {
-      title: t.other.desksTitle,
+      title: "Donate with Ehsan",
+      href: "/dashboard",
+      icon: <EhsanIcon className="h-8 w-8" />,
+    },
+    {
+      title: "Manage Visit Visa",
+      href: "/profile",
+      icon: <ApkAssetIcon name="report_accident.svg" size={32} className="h-8 w-8" />,
+    },
+    {
+      title: "Absher Activation Sites",
       href: "/locations",
-      icon: <MapPin className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
+      icon: <ApkAssetIcon name="kiosk.svg" size={32} className="h-8 w-8" />,
     },
     {
-      title: "Manage Requests",
+      title: "Manage Qabul Requests",
       href: "/dashboard",
-      icon: <FileCheck2 className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
+      icon: <FileCheck2 className="h-8 w-8 stroke-[1.5] text-[#00653B] dark:text-[#B3E2CA]" />,
     },
     {
-      title: "Certificate Services",
+      title: "Birth Certificates Services",
       href: "/dashboard",
       icon: <ApkAssetIcon name="newborn.svg" size={32} className="h-8 w-8" />,
+      hasStackBadge: true,
     },
     {
-      title: "Company Payments",
+      title: "Death Certificates Services",
       href: "/dashboard",
-      icon: <CreditCard className="h-8 w-8 text-[#00653B] dark:text-[#B3E2CA]" />,
+      icon: <CheckSquare className="h-8 w-8 stroke-[1.5] text-[#00653B] dark:text-[#B3E2CA]" />,
+      hasStackBadge: true,
+    },
+    {
+      title: "Government Payments",
+      href: "/dashboard",
+      icon: <Landmark className="h-8 w-8 stroke-[1.5] text-[#00653B] dark:text-[#B3E2CA]" />,
     },
     {
       title: "Resident ID Requests",
       href: "/profile",
       icon: <ApkAssetIcon name="card.svg" size={32} className="h-8 w-8" />,
+    },
+    {
+      title: "Border Number Inquiry",
+      href: "/profile",
+      icon: <ApkAssetIcon name="kiosk.svg" size={32} className="h-8 w-8" />,
     },
   ];
 
@@ -256,7 +322,7 @@ export default function OtherPage() {
             type="button"
             onClick={() => switchTab("services")}
             aria-label="Close Settings"
-            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#00653B] hover:bg-black/5 dark:text-[#B3E2CA] dark:hover:bg-white/10"
           >
             <X className="h-5 w-5" />
           </button>
@@ -463,19 +529,18 @@ export default function OtherPage() {
                   {item.href === "/admin" && <Shield className="h-4 w-4 text-[#00653B] dark:text-[#B3E2CA]" />}
                   {item.label}
                 </span>
-                <ChevronRight className="h-4 w-4 text-slate-400" />
               </Link>
             ))}
           </div>
         </section>
 
-        {/* Bottom Log Out button */}
+        {/* Bottom Log Out button matching 15_settings_bottom.png */}
         <div className="pt-1">
           {user ? (
             <button
               type="button"
               onClick={handleLogout}
-              className="font-ui-oblique flex h-[50px] w-full items-center justify-center rounded-[14px] bg-white text-[15px] font-semibold text-slate-900 shadow-sm transition hover:bg-slate-50 dark:bg-[#313235] dark:text-white dark:hover:bg-[#3C3E42]"
+              className="font-ui-oblique flex h-[50px] w-full items-center justify-center rounded-[14px] border border-[#00653B] bg-transparent text-[15px] font-semibold text-[#00653B] transition hover:bg-[#00653B]/10 dark:border-[#B3E2CA] dark:text-[#B3E2CA] dark:hover:bg-white/5"
             >
               Log Out
             </button>
@@ -502,46 +567,60 @@ export default function OtherPage() {
           </h1>
         </div>
 
-        <label className="flex h-12 items-center gap-3 rounded-full border border-slate-200/80 bg-white px-4 text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:border-white/5 dark:bg-[#313235] dark:text-slate-300">
-          <Search className="h-5 w-5 shrink-0 text-[#00653B] dark:text-[#B3E2CA]" />
+        <label className="flex h-12 items-center gap-3 rounded-full bg-[#E9ECEF] px-4 text-slate-600 dark:bg-[#494B4E] dark:text-slate-200">
+          <Search className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-200" />
           <input
             type="search"
             value={serviceSearch}
             onChange={(e) => setServiceSearch(e.target.value)}
             placeholder={t.dashboard.searchByService}
-            className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+            className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500 dark:placeholder:text-slate-300"
           />
         </label>
 
         {showPersonaliseTip && (
-          <div className="relative rounded-[16px] bg-white p-4 shadow-sm dark:bg-[#313235]">
-            <button
-              type="button"
-              onClick={() => setShowPersonaliseTip(false)}
-              aria-label="Dismiss"
-              className="absolute end-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <div className="flex items-start gap-3.5 pe-8">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-[#5BA4E5] dark:bg-[#233240] dark:text-[#82C4FA]">
-                <Info className="h-5 w-5" />
-              </div>
+          <div className="rounded-[16px] border border-slate-200/80 border-s-4 border-s-[#60A5FA] bg-white p-4 shadow-sm dark:border-[#484C50] dark:border-s-[#60A5FA] dark:bg-[#313235]">
+            <div className="flex items-start gap-3.5">
+              <SolidInfoBadge className="h-9 w-9 shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="font-ui-oblique text-[14.5px] font-bold text-slate-900 dark:text-white">
                   Personalise your Space
                 </div>
-                <p className="font-ui-oblique mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-300">
-                  Take control of your service lineup by selecting the order that suits you best.
+                <p className="font-ui-oblique mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-200">
+                  Take control of your service lineup by selecting the order that suits you best
                 </p>
+                <div className="mt-3 flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => switchTab("settings")}
+                    className="font-ui-oblique text-[13px] font-semibold text-[#00653B] hover:underline dark:text-[#B3E2CA]"
+                  >
+                    Personalise Space
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPersonaliseTip(false)}
+                    aria-label="Dismiss"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         )}
 
         {filteredPreferred.length > 0 && (
-          <section className="quick-access-arches -mx-4 bg-[#00653B] px-4 py-5">
-            <div className="mx-auto max-w-lg">
+          <section className="relative -mx-4 overflow-hidden bg-[#00653B] px-4 py-5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/absher/images/header_pattern.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 h-52 w-56 select-none object-cover object-left-top opacity-[0.14] brightness-0 invert"
+            />
+            <div className="relative z-10 mx-auto max-w-lg">
               <h2 className="mb-3.5 text-[18px] font-extrabold text-white">Preferred Services</h2>
               <div className="grid grid-cols-2 gap-3.5">
                 {filteredPreferred.map((item) => (
@@ -566,8 +645,13 @@ export default function OtherPage() {
             <Link
               key={item.title}
               href={item.href}
-              className="flex min-h-[116px] flex-col justify-between rounded-[16px] bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+              className="relative flex min-h-[116px] flex-col justify-between overflow-hidden rounded-[16px] bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
             >
+              {item.hasStackBadge && (
+                <span className="absolute end-0 top-4 flex h-8 w-11 items-center justify-center rounded-s-full bg-slate-200/80 text-slate-600 dark:bg-[#494B4E] dark:text-slate-200">
+                  <Layers className="h-4 w-4" />
+                </span>
+              )}
               <div className="text-[#00653B] dark:text-[#B3E2CA]">{item.icon}</div>
               <div className="font-ui-oblique text-[13.5px] font-semibold leading-snug text-slate-900 dark:text-white">
                 {item.title}
@@ -576,14 +660,14 @@ export default function OtherPage() {
           ))}
         </div>
 
-        <div className="flex justify-center pt-2">
+        <div className="flex justify-center pt-2 pb-4">
           <button
             type="button"
             onClick={() => switchTab("settings")}
-            className="font-ui-oblique inline-flex items-center gap-1.5 text-xs font-semibold text-[#00653B] hover:underline dark:text-[#B3E2CA]"
+            className="font-ui-oblique inline-flex items-center gap-2 text-xs font-semibold text-[#00653B] hover:underline dark:text-[#B3E2CA]"
           >
-            <ApkAssetIcon name="sparkle.svg" size={14} className="h-3.5 w-3.5" />
-            Personalise Space &amp; Settings
+            <Pencil className="h-3.5 w-3.5" />
+            Personalise Space
           </button>
         </div>
       </div>

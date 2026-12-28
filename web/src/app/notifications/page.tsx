@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCircle2, Clock, Info, LogIn, MoreHorizontal, ShieldCheck, X } from "lucide-react";
+import { Bell, LogIn, MoreHorizontal, X } from "lucide-react";
 import {
   fetchDirectoryRecords,
   fetchMyServices,
@@ -12,6 +12,7 @@ import {
 import { getAuthToken } from "@/lib/storage";
 import { useLang } from "@/components/LanguageContext";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
+import { SolidInfoBadge } from "@/components/PortalIcons";
 import { BrandLoader } from "@/components/BrandLoader";
 
 interface ActivityNotice {
@@ -29,6 +30,7 @@ export default function NotificationsPage() {
   const [hasToken, setHasToken] = useState(false);
   const [notices, setNotices] = useState<ActivityNotice[]>([]);
   const [activeTab, setActiveTab] = useState<"notifications" | "announcements">("notifications");
+  const [showImportantBanner, setShowImportantBanner] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -120,7 +122,7 @@ export default function NotificationsPage() {
           <Link
             href="/"
             aria-label={t.login.back}
-            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#00653B] hover:bg-black/5 dark:text-[#B3E2CA] dark:hover:bg-white/10"
           >
             <X className="h-5 w-5" />
           </Link>
@@ -130,7 +132,7 @@ export default function NotificationsPage() {
           type="button"
           onClick={() => void loadFeed()}
           aria-label="Refresh inbox"
-          className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-[#00653B] hover:bg-black/5 dark:text-[#B3E2CA] dark:hover:bg-white/10"
         >
           <MoreHorizontal className="h-5 w-5" />
         </button>
@@ -181,78 +183,68 @@ export default function NotificationsPage() {
         </div>
       )}
 
-      {!error && notices.length === 0 ? (
-        <div className="space-y-4">
-          <div className="rounded-[16px] bg-white p-4 shadow-sm dark:bg-[#313235]">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-[#5BA4E5] dark:bg-[#233240] dark:text-[#82C4FA]">
-                <Info className="h-5 w-5" />
+      {!error && showImportantBanner && (
+        <div className="rounded-[16px] border border-slate-200/80 border-s-4 border-s-[#60A5FA] bg-white p-4 shadow-sm dark:border-[#484C50] dark:border-s-[#60A5FA] dark:bg-[#313235]">
+          <div className="flex items-start gap-3.5">
+            <SolidInfoBadge className="h-9 w-9 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="font-ui-oblique text-[14.5px] font-bold text-slate-900 dark:text-white">
+                Get Important Updates
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="font-ui-oblique text-[14.5px] font-bold text-slate-900 dark:text-white">
-                  Get Important Updates
-                </div>
-                <p className="font-ui-oblique mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-300">
-                  We&apos;ll notify you about due dates, appointments and items you need to action.
-                </p>
-                <div className="mt-2.5 flex justify-end">
-                  <Link
-                    href="/other#settings"
-                    className="font-ui-oblique text-xs font-semibold text-[#00653B] dark:text-[#B3E2CA]"
-                  >
-                    Turn On Notifications
-                  </Link>
-                </div>
+              <p className="font-ui-oblique mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-200">
+                We&apos;ll notify you about due dates, appointments and items you need to action.
+              </p>
+              <div className="mt-3 flex items-center justify-end gap-3">
+                <Link
+                  href="/other#settings"
+                  className="font-ui-oblique text-xs font-semibold text-[#00653B] dark:text-[#B3E2CA]"
+                >
+                  Turn On Notifications
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowImportantBanner(false)}
+                  aria-label="Dismiss"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             </div>
-          </div>
-          <div className="flex min-h-[28vh] flex-col items-center justify-center px-4 text-center">
-            <div className="mb-3 text-slate-400 dark:text-white/85">
-              <Bell className="h-10 w-10" />
-            </div>
-            <p className="text-[16px] font-extrabold text-slate-900 dark:text-white">No Notifications</p>
-            <p className="font-ui-oblique mt-1.5 max-w-xs text-xs text-slate-500 dark:text-slate-300">
-              {t.notifications.empty}
-            </p>
           </div>
         </div>
+      )}
+
+      {!error && notices.length === 0 ? (
+        <div className="flex min-h-[28vh] flex-col items-center justify-center px-4 text-center">
+          <div className="mb-3 text-slate-400 dark:text-white/85">
+            <Bell className="h-10 w-10" />
+          </div>
+          <p className="text-[16px] font-extrabold text-slate-900 dark:text-white">No Notifications</p>
+          <p className="font-ui-oblique mt-1.5 max-w-xs text-xs text-slate-500 dark:text-slate-300">
+            {t.notifications.empty}
+          </p>
+        </div>
       ) : !error ? (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {notices.map((item) => (
             <Link
               key={item.id}
               href={item.href}
-              className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm transition hover:ring-2 hover:ring-[#00653B]/25 dark:bg-[#313235]"
+              className="block rounded-[16px] bg-white p-4 shadow-sm transition hover:ring-2 hover:ring-[#00653B]/25 dark:bg-[#313235]"
             >
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B6E4F]/10 text-[#0B6E4F] dark:bg-[#7DD3AC]/15 dark:text-[#7DD3AC]">
-                  {item.kind === "service" ? (
-                    <Clock className="h-4 w-4" />
-                  ) : (
-                    <ShieldCheck className="h-4 w-4" />
-                  )}
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span dir="ltr" className="font-mono text-[11px] font-semibold text-slate-500">
-                      {item.code}
-                    </span>
-                    <span className="rounded-full bg-[#0B6E4F]/10 px-2 py-0.5 text-[10px] font-semibold text-[#0B6E4F] dark:bg-[#7DD3AC]/15 dark:text-[#7DD3AC]">
-                      {item.status}
-                    </span>
-                  </div>
-                  <h2 className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                    {item.title}
-                  </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {item.kind === "service"
-                      ? t.notifications.serviceCategory
-                      : t.notifications.permitCategory}{" "}
-                    • {new Date(item.date).toLocaleDateString()}
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-ui-oblique inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#00653B] dark:bg-[#B3E2CA]" />
+                  {item.code}
+                </span>
+                <span dir="ltr" className="font-ui-oblique text-xs text-slate-500 dark:text-slate-300">
+                  {new Date(item.date).toLocaleDateString("en-GB")}
+                </span>
               </div>
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0B6E4F]/60 dark:text-[#7DD3AC]/60" />
+              <p className="font-ui-oblique mt-1.5 text-[13px] leading-snug text-slate-600 dark:text-slate-200">
+                {item.title} • {item.status}
+              </p>
             </Link>
           ))}
         </div>

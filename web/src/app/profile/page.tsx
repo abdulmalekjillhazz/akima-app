@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Building2,
   Check,
   ChevronDown,
   ChevronRight,
@@ -12,14 +11,16 @@ import {
   CreditCard,
   Download,
   FileText,
-  HeartPulse,
   Loader2,
+  Moon,
   Save,
+  User,
   UserRound,
   Users,
 } from "lucide-react";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
 import { BrandLoader } from "@/components/BrandLoader";
+import { ApkAssetIcon } from "@/components/ApkAssetIcon";
 import { useLang } from "@/components/LanguageContext";
 import {
   downloadProtectedAsset,
@@ -40,6 +41,49 @@ type ProfileSubView =
   | "visa"
   | "driving-license";
 
+function VisaDocumentIcon({ className = "h-6 w-6" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
+      <path d="M14 3v5h5" />
+      <circle cx="9.8" cy="8.5" r="1.4" />
+      <path d="M9 13h6" />
+      <path d="M9 16h6" />
+      <path d="M9 19h4" />
+    </svg>
+  );
+}
+
+function MotorcycleCardIcon({ className = "h-6 w-6" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 28 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="2" y="3.5" width="24" height="17" rx="2.5" />
+      <circle cx="9" cy="14.5" r="2.3" />
+      <circle cx="19" cy="14.5" r="2.3" />
+      <path d="M9 14.5h4.5l2.8-4.5h2.2" />
+      <path d="M14 10h2.5" />
+    </svg>
+  );
+}
+
 export default function ProfilePage() {
   const { t, isRtl } = useLang();
   const [token, setToken] = useState<string | null>(null);
@@ -53,9 +97,9 @@ export default function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [openAccordion, setOpenAccordion] = useState<"personal" | "sponsor" | "health" | null>(
-    "personal",
-  );
+  const [openAccordion, setOpenAccordion] = useState<
+    "personal" | "sponsor" | "health" | "hajj" | null
+  >("personal");
   const [passportExpanded, setPassportExpanded] = useState(true);
   const [licenseExpanded, setLicenseExpanded] = useState(true);
 
@@ -161,8 +205,8 @@ export default function ProfilePage() {
     main: "My Profile",
     details: "My Personal Details",
     passport: "My Passport",
-    "resident-id": t.home.idCard,
-    visa: "My Visa",
+    "resident-id": "",
+    visa: "",
     "driving-license": t.home.drivingLicense,
   };
 
@@ -235,7 +279,7 @@ export default function ProfilePage() {
           <Link
             href="/"
             aria-label={t.login.back}
-            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white/15"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-white/15"
           >
             <ArrowLeft className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
           </Link>
@@ -244,23 +288,26 @@ export default function ProfilePage() {
             type="button"
             onClick={() => openSubView("main")}
             aria-label={t.login.back}
-            className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#00653B] hover:bg-black/5 dark:text-[#B3E2CA] dark:hover:bg-white/10"
           >
             <ArrowLeft className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
           </button>
         )}
-        <h1 className="font-ui-oblique text-[17px] font-bold">{subViewTitles[subView]}</h1>
+        {subViewTitles[subView] && (
+          <h1 className="font-ui-oblique text-[17px] font-bold">{subViewTitles[subView]}</h1>
+        )}
       </div>
 
       {subLoading ? (
         <BrandLoader label={t.login.loadingInfo} />
       ) : subView === "main" ? (
         <>
-          {/* Video 00:34–00:37 My Profile top green banner + overlapping card */}
-          <section className="-mx-4 -mt-5 bg-[#00653B] px-4 pb-6 pt-5">
-            <div className="mx-auto max-w-lg">
-              <div className="relative mt-7 rounded-2xl bg-white px-5 pb-4 pt-12 text-center shadow-sm dark:bg-[#313235]">
-                <div className="absolute -top-9 left-1/2 h-18 w-18 -translate-x-1/2 overflow-hidden rounded-2xl border-4 border-white bg-[#DFF0E7] shadow-md dark:border-[#313235] dark:bg-[#191919]">
+          {/* Video 00:34–00:37 My Profile half-green backdrop + overlapping card */}
+          <section className="relative -mx-4 -mt-5 px-4 pb-2 pt-5">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[128px] bg-[#00653B]" />
+            <div className="relative z-10 mx-auto max-w-lg">
+              <div className="relative mt-7 rounded-2xl bg-white px-5 pb-5 pt-14 text-center shadow-sm dark:bg-[#313235]">
+                <div className="absolute -top-9 left-1/2 h-20 w-20 -translate-x-1/2 overflow-hidden rounded-2xl bg-[#DFF0E7] shadow-md dark:bg-[#191919]">
                   {profilePhoto ? (
                     <ProtectedAssetImage
                       token={token}
@@ -284,7 +331,7 @@ export default function ProfilePage() {
                   className="font-ui-oblique mt-1 flex items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"
                 >
                   <span>
-                    {t.home.idNoLabel}: {profile.userId || profile.passCode}
+                    {t.home.idNoLabel} {profile.userId || profile.passCode}
                   </span>
                   <button
                     type="button"
@@ -299,28 +346,28 @@ export default function ProfilePage() {
                     )}
                   </button>
                 </div>
-                <div className="mt-3.5 border-t border-slate-100 pt-3 dark:border-white/10">
+                <div className="mt-5">
                   <button
                     type="button"
                     onClick={() => openSubView("details")}
-                    className="font-ui-oblique inline-flex items-center gap-1 text-xs font-semibold text-[#006B44] hover:underline dark:text-[#D1D5DB]"
+                    className="font-ui-oblique inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#006B44] hover:underline dark:text-[#B3E2CA]"
                   >
                     <span>My Personal Details</span>
-                    <ChevronRight className={`h-3.5 w-3.5 ${isRtl ? "rotate-180" : ""}`} />
+                    <ChevronRight className={`h-4 w-4 ${isRtl ? "rotate-180" : ""}`} />
                   </button>
                 </div>
               </div>
             </div>
           </section>
 
-          <div className="mx-auto max-w-lg space-y-3">
+          <div className="mx-auto max-w-lg space-y-3.5">
             <div className="grid grid-cols-2 gap-3.5">
               <button
                 type="button"
                 onClick={() => openSubView("passport")}
-                className="flex min-h-[112px] flex-col justify-between rounded-2xl bg-white p-4 text-start shadow-sm transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+                className="flex min-h-[118px] flex-col justify-between rounded-2xl bg-white p-4 text-start shadow-sm transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
               >
-                <FileText className="h-7 w-7 text-[#00653B] dark:text-[#B3E2CA]" />
+                <ApkAssetIcon name="passport.svg" size={30} className="h-7 w-7" />
                 <span className="font-ui-oblique text-sm font-semibold text-slate-900 dark:text-white">
                   My Passport
                 </span>
@@ -328,9 +375,9 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => openSubView("resident-id")}
-                className="flex min-h-[112px] flex-col justify-between rounded-2xl bg-white p-4 text-start shadow-sm transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
+                className="flex min-h-[118px] flex-col justify-between rounded-2xl bg-white p-4 text-start shadow-sm transition hover:ring-2 hover:ring-[#00653B]/20 dark:bg-[#313235]"
               >
-                <CreditCard className="h-7 w-7 text-[#00653B] dark:text-[#B3E2CA]" />
+                <ApkAssetIcon name="card.svg" size={30} className="h-7 w-7" />
                 <span className="font-ui-oblique text-sm font-semibold text-slate-900 dark:text-white">
                   {t.home.idCard}
                 </span>
@@ -341,39 +388,38 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => openSubView("visa")}
-                className="flex w-full items-center justify-between px-4 py-4 text-start text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:text-white dark:hover:bg-white/5"
+                className="flex w-full items-center px-4 py-4 text-start text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:text-white dark:hover:bg-white/5"
               >
-                <span className="font-ui-oblique flex items-center gap-3">
-                  <FileText className="h-5 w-5 text-[#00653B] dark:text-[#B3E2CA]" />
+                <span className="font-ui-oblique flex items-center gap-3.5">
+                  <VisaDocumentIcon className="h-6 w-6 text-[#00653B] dark:text-[#B3E2CA]" />
                   My Visa
                 </span>
-                <ChevronRight className={`h-4 w-4 text-slate-400 ${isRtl ? "rotate-180" : ""}`} />
               </button>
               <button
                 type="button"
                 onClick={() => openSubView("driving-license")}
-                className="flex w-full items-center justify-between px-4 py-4 text-start text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:text-white dark:hover:bg-white/5"
+                className="flex w-full items-center px-4 py-4 text-start text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:text-white dark:hover:bg-white/5"
               >
-                <span className="font-ui-oblique flex items-center gap-3">
-                  <CreditCard className="h-5 w-5 text-[#00653B] dark:text-[#B3E2CA]" />
+                <span className="font-ui-oblique flex items-center gap-3.5">
+                  <ApkAssetIcon name="card.svg" size={24} className="h-6 w-6" />
                   {t.home.drivingLicense}
                 </span>
-                <ChevronRight className={`h-4 w-4 text-slate-400 ${isRtl ? "rotate-180" : ""}`} />
               </button>
             </div>
 
             <Link
               href="/locations"
-              className="quick-access-arches relative block overflow-hidden rounded-2xl bg-gradient-to-r from-[#00653B] to-[#087E4E] p-4 text-white shadow-sm"
+              className="relative block overflow-hidden rounded-2xl bg-[#10B981] bg-cover bg-center p-4 shadow-sm"
+              style={{ backgroundImage: "url('/absher/images/card_bg.webp')" }}
             >
               <div className="flex items-center justify-end">
-                <span className="font-ui-oblique rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#191919]">
+                <span className="font-ui-oblique rounded-full bg-[#2E3133]/85 px-3 py-1 text-[11px] font-semibold text-white">
                   {profile.details?.travelStatus || "Inside Kingdom"}
                 </span>
               </div>
-              <div className="mt-4">
-                <div className="font-ui-oblique text-[17px] font-bold">My Travel Records</div>
-                <div className="font-ui-oblique text-xs text-emerald-100">
+              <div className="mt-5">
+                <div className="text-[17px] font-extrabold text-[#151817]">My Travel Records</div>
+                <div className="font-ui-oblique text-xs font-medium text-[#151817]/80">
                   Find your last trips details
                 </div>
               </div>
@@ -381,9 +427,9 @@ export default function ProfilePage() {
 
             <Link
               href="/workers"
-              className="flex items-center gap-3 rounded-2xl bg-white px-4 py-4 text-sm font-semibold text-slate-900 shadow-sm dark:bg-[#313235] dark:text-white"
+              className="flex items-center gap-3.5 rounded-2xl bg-white px-4 py-4 text-sm font-semibold text-slate-900 shadow-sm dark:bg-[#313235] dark:text-white"
             >
-              <Users className="h-5 w-5 text-[#00653B] dark:text-[#B3E2CA]" />
+              <ApkAssetIcon name="family.svg" size={26} className="h-6 w-6" />
               <span className="font-ui-oblique">Labor Importations</span>
             </Link>
           </div>
@@ -405,8 +451,8 @@ export default function ProfilePage() {
               onClick={() => setPassportExpanded((v) => !v)}
               className="flex w-full items-center justify-between px-4 py-3.5 text-start"
             >
-              <span className="font-ui-oblique flex items-center gap-2.5 text-[15px] font-bold text-slate-900 dark:text-white">
-                <FileText className="h-5 w-5 text-[#00653B] dark:text-[#B3E2CA]" />
+              <span className="flex items-center gap-3 text-[16px] font-extrabold text-slate-900 dark:text-white">
+                <ApkAssetIcon name="passport.svg" size={24} className="h-6 w-6 text-slate-700 dark:text-slate-200" />
                 Normal Passport
               </span>
               <ChevronDown
@@ -416,7 +462,7 @@ export default function ProfilePage() {
               />
             </button>
             {passportExpanded && (
-              <div className="space-y-3.5 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
+              <div className="space-y-4 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="font-ui-oblique text-slate-500 dark:text-slate-400">
@@ -449,6 +495,14 @@ export default function ProfilePage() {
                 </div>
                 <div>
                   <div className="font-ui-oblique text-slate-500 dark:text-slate-400">
+                    Issuing Date
+                  </div>
+                  <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">
+                    {profile.details?.passportIssueDate || "—"}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-ui-oblique text-slate-500 dark:text-slate-400">
                     Expiry Date
                   </div>
                   <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">
@@ -457,7 +511,7 @@ export default function ProfilePage() {
                 </div>
                 <div>
                   <div className="font-ui-oblique text-slate-500 dark:text-slate-400">
-                    Issuing Country
+                    Issuing City
                   </div>
                   <div className="font-ui-oblique mt-0.5 text-sm font-semibold uppercase">
                     {profile.details?.birthCountry || "—"}
@@ -466,61 +520,71 @@ export default function ProfilePage() {
                 <div>
                   <div className="font-ui-oblique text-slate-500 dark:text-slate-400">Status</div>
                   <div className="font-ui-oblique mt-0.5 text-sm font-semibold">
-                    {profile.details?.passportNumber ? "Valid" : "—"}
+                    {profile.details?.passportStatus || "—"}
                   </div>
                 </div>
               </div>
             )}
           </div>
-          {renderAssetBox("passport", t.profile.passportTitle, passportAsset)}
+          {passportAsset && renderAssetBox("passport", t.profile.passportTitle, passportAsset)}
         </div>
       ) : subView === "resident-id" ? (
         <div className="mx-auto max-w-lg space-y-3.5">
-          <div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm dark:bg-[#313235]">
-            <div className="flex items-center gap-2.5 text-[15px] font-bold">
-              <CreditCard className="h-5 w-5 text-[#00653B] dark:text-[#B3E2CA]" />
-              <span className="font-ui-oblique">{t.home.idCard}</span>
+          <div className="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-[#313235]">
+            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5 text-[16px] font-extrabold dark:border-white/10">
+              <ApkAssetIcon name="card.svg" size={26} className="h-6 w-6 text-slate-700 dark:text-slate-200" />
+              <span>{t.home.idCard}</span>
             </div>
-            <div className="flex items-start justify-between">
+            <div className="space-y-4 px-4 py-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="font-ui-oblique text-xs text-slate-500 dark:text-slate-400">
+                    Resident ID Number
+                  </div>
+                  <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">
+                    {profile.userId || profile.passCode}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("rid", profile.userId || profile.passCode)}
+                  aria-label="Copy Resident ID"
+                  className="rounded p-1 text-[#006B44] dark:text-[#B3E2CA]"
+                >
+                  {copiedKey === "rid" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
               <div>
                 <div className="font-ui-oblique text-xs text-slate-500 dark:text-slate-400">
-                  Resident ID Number
+                  ID Version
+                </div>
+                <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">1</div>
+              </div>
+              <div>
+                <div className="font-ui-oblique text-xs text-slate-500 dark:text-slate-400">
+                  Issuing Date
                 </div>
                 <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">
-                  {profile.userId || profile.passCode}
+                  {profile.details?.idIssueDate || "—"}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleCopy("rid", profile.userId || profile.passCode)}
-                aria-label="Copy Resident ID"
-                className="rounded p-1 text-[#006B44] dark:text-[#B3E2CA]"
-              >
-                {copiedKey === "rid" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </button>
-            </div>
-            <div>
-              <div className="font-ui-oblique text-xs text-slate-500 dark:text-slate-400">
-                ID Version
-              </div>
-              <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">1</div>
-            </div>
-            <div>
-              <div className="font-ui-oblique text-xs text-slate-500 dark:text-slate-400">
-                Border Number
-              </div>
-              <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">
-                {profile.details?.borderNumber || "—"}
+              <div>
+                <div className="font-ui-oblique text-xs text-slate-500 dark:text-slate-400">
+                  Expiry Date
+                </div>
+                <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">
+                  {profile.details?.idExpiry || "—"}
+                </div>
               </div>
             </div>
           </div>
-          {renderAssetBox("id-card", t.profile.idTitle, idCardAsset)}
+          {idCardAsset && renderAssetBox("id-card", t.profile.idTitle, idCardAsset)}
         </div>
       ) : subView === "visa" ? (
         <div className="mx-auto max-w-lg space-y-4">
           {!visaAsset ? (
-            <div className="flex min-h-[42vh] flex-col items-center justify-center text-center">
-              <FileText className="h-12 w-12 text-slate-400 dark:text-slate-300" />
+            <div className="flex min-h-[55vh] flex-col items-center justify-center text-center">
+              <VisaDocumentIcon className="h-14 w-14 text-slate-400 dark:text-slate-200" />
               <h2 className="mt-4 text-base font-extrabold text-slate-900 dark:text-white">
                 No Visa
               </h2>
@@ -528,8 +592,9 @@ export default function ProfilePage() {
                 Once you have a Visa, the details will display here.
               </p>
             </div>
-          ) : null}
-          {renderAssetBox("visa", t.profile.visaTitle, visaAsset)}
+          ) : (
+            renderAssetBox("visa", t.profile.visaTitle, visaAsset)
+          )}
         </div>
       ) : subView === "driving-license" ? (
         <div className="mx-auto max-w-lg space-y-3.5">
@@ -547,9 +612,9 @@ export default function ProfilePage() {
               onClick={() => setLicenseExpanded((v) => !v)}
               className="flex w-full items-center justify-between px-4 py-3.5 text-start"
             >
-              <span className="font-ui-oblique flex items-center gap-2.5 text-[15px] font-bold text-slate-900 dark:text-white">
-                <CreditCard className="h-5 w-5 text-[#00653B] dark:text-[#B3E2CA]" />
-                {t.home.drivingLicense}
+              <span className="flex items-center gap-3 text-[16px] font-extrabold text-slate-900 dark:text-white">
+                <MotorcycleCardIcon className="h-6 w-7 text-slate-700 dark:text-slate-200" />
+                {profile.details?.licenseType || "Motorcycle"}
               </span>
               <ChevronDown
                 className={`h-4 w-4 text-slate-400 transition ${
@@ -558,17 +623,39 @@ export default function ProfilePage() {
               />
             </button>
             {licenseExpanded && (
-              <div className="space-y-3 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
+              <div className="space-y-4 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
+                <div>
+                  <div className="font-ui-oblique text-slate-500 dark:text-slate-400">Type</div>
+                  <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                    {profile.details?.licenseType || "Motorcycle"}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-ui-oblique text-slate-500 dark:text-slate-400">
+                    Issuing Date
+                  </div>
+                  <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                    {profile.details?.licenseIssueDate || "—"}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-ui-oblique text-slate-500 dark:text-slate-400">
+                    Expiry Date
+                  </div>
+                  <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                    {profile.details?.licenseExpiry || "—"}
+                  </div>
+                </div>
                 <div>
                   <div className="font-ui-oblique text-slate-500 dark:text-slate-400">Status</div>
-                  <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-emerald-600 dark:text-[#B3E2CA]">
-                    {licenseAsset ? "Valid" : "Pending Upload"}
+                  <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                    {licenseAsset ? "Valid" : "—"}
                   </div>
                 </div>
               </div>
             )}
           </div>
-          {renderAssetBox("driving-license", t.profile.drivingLicenseTitle, licenseAsset)}
+          {licenseAsset && renderAssetBox("driving-license", t.profile.drivingLicenseTitle, licenseAsset)}
         </div>
       ) : (
         <>
@@ -615,7 +702,7 @@ export default function ProfilePage() {
                       Birth City
                     </div>
                     <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.birthCity || "—"}
+                      {profile.details?.birthCity || "-"}
                     </div>
                   </div>
                   <div>
@@ -623,7 +710,7 @@ export default function ProfilePage() {
                       Birth Country/Region
                     </div>
                     <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.birthCountry || "—"}
+                      {profile.details?.birthCountry || "-"}
                     </div>
                   </div>
                   <div>
@@ -631,7 +718,7 @@ export default function ProfilePage() {
                       Date of Birth
                     </div>
                     <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.dateOfBirth || "—"}
+                      {profile.details?.dateOfBirth || "-"}
                     </div>
                   </div>
                   <div>
@@ -639,7 +726,15 @@ export default function ProfilePage() {
                       Marital Status
                     </div>
                     <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.maritalStatus || "—"}
+                      {profile.details?.maritalStatus || "-"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-400">
+                      No. of sponsorship transfers
+                    </div>
+                    <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                      {profile.details?.sponsorshipTransfers ?? "0"}
                     </div>
                   </div>
                   <div>
@@ -647,7 +742,15 @@ export default function ProfilePage() {
                       Religion
                     </div>
                     <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.religion || "—"}
+                      {profile.details?.religion || "-"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-400">
+                      Work Permit
+                    </div>
+                    <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                      {profile.details?.workPermit || "-"}
                     </div>
                   </div>
                   <div>
@@ -678,8 +781,8 @@ export default function ProfilePage() {
                 }
                 className="flex w-full items-center justify-between px-4 py-3.5 text-start"
               >
-                <span className="font-ui-oblique flex items-center gap-3 text-[15px] font-bold text-slate-900 dark:text-white">
-                  <Building2 className="h-5 w-5 text-[#00653B] dark:text-[#B3E2CA]" />
+                <span className="flex items-center gap-3 text-[16px] font-extrabold text-slate-900 dark:text-white">
+                  <User className="h-7 w-7 stroke-[1.5] text-slate-600 dark:text-slate-200" />
                   Sponsor Details
                 </span>
                 <ChevronDown
@@ -689,13 +792,13 @@ export default function ProfilePage() {
                 />
               </button>
               {openAccordion === "sponsor" && (
-                <div className="space-y-3.5 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
+                <div className="space-y-4 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
                   <div>
                     <div className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-400">
                       Sponsor Name
                     </div>
                     <div className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.sponsorName || "—"}
+                      {profile.details?.sponsorName || "-"}
                     </div>
                   </div>
                   <div className="flex items-start justify-between">
@@ -704,7 +807,7 @@ export default function ProfilePage() {
                         Sponsor ID Number
                       </div>
                       <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                        {profile.details?.sponsorId || "—"}
+                        {profile.details?.sponsorId || "-"}
                       </div>
                     </div>
                     {profile.details?.sponsorId && (
@@ -734,9 +837,9 @@ export default function ProfilePage() {
                 }
                 className="flex w-full items-center justify-between px-4 py-3.5 text-start"
               >
-                <span className="font-ui-oblique flex items-center gap-3 text-[15px] font-bold text-slate-900 dark:text-white">
-                  <HeartPulse className="h-5 w-5 text-[#00653B] dark:text-[#B3E2CA]" />
-                  Health &amp; Passport Info
+                <span className="flex items-center gap-3 text-[16px] font-extrabold text-slate-900 dark:text-white">
+                  <Moon className="h-7 w-7 stroke-[1.5] text-slate-600 dark:text-slate-200" />
+                  Health Insurance
                 </span>
                 <ChevronDown
                   className={`h-4 w-4 text-slate-400 transition ${
@@ -745,37 +848,72 @@ export default function ProfilePage() {
                 />
               </button>
               {openAccordion === "health" && (
-                <div className="space-y-3.5 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
+                <div className="space-y-4 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
+                  <div>
+                    <div className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-400">
+                      Issuing Date
+                    </div>
+                    <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                      {profile.details?.healthIssueDate || "-"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-400">
+                      Expiry Date
+                    </div>
+                    <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                      {profile.details?.healthExpiryDate || "-"}
+                    </div>
+                  </div>
                   <div>
                     <div className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-400">
                       Blood Type
                     </div>
                     <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.bloodType || "—"}
+                      {profile.details?.bloodType || "-"}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-[#313235]">
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenAccordion((prev) => (prev === "hajj" ? null : "hajj"))
+                }
+                className="flex w-full items-center justify-between px-4 py-3.5 text-start"
+              >
+                <span className="flex items-center gap-3 text-[16px] font-extrabold text-slate-900 dark:text-white">
+                  <ApkAssetIcon name="kaaba.svg" size={28} className="h-7 w-7 text-slate-600 dark:text-slate-200" />
+                  Hajj Details
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-400 transition ${
+                    openAccordion === "hajj" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {openAccordion === "hajj" && (
+                <div className="space-y-4 border-t border-slate-100 px-4 py-4 text-xs dark:border-white/10">
+                  <div>
+                    <div className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-400">
+                      Hajj Status
+                    </div>
+                    <div className="mt-1.5">
+                      <span className="font-ui-oblique inline-flex items-center gap-2 rounded-full bg-[#00653B] px-3 py-1 text-xs font-semibold text-white">
+                        <span className="h-2 w-2 rounded-full bg-[#B3E2CA]" />
+                        {profile.details?.hajjStatus || "Eligible for Hajj"}
+                      </span>
                     </div>
                   </div>
                   <div>
                     <div className="font-ui-oblique text-[11px] text-slate-500 dark:text-slate-400">
-                      Border Number
+                      Last Hajj Year
                     </div>
                     <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.borderNumber || "—"}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-card-label text-[11px] text-slate-500 dark:text-slate-400">
-                      Passport Number
-                    </div>
-                    <div dir="ltr" className="font-card-value mt-0.5 font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.passportNumber || "—"}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-card-label text-[11px] text-slate-500 dark:text-slate-400">
-                      Passport Expiry
-                    </div>
-                    <div dir="ltr" className="font-card-value mt-0.5 font-semibold text-slate-900 dark:text-white">
-                      {profile.details?.passportExpiry || "—"}
+                      {profile.details?.lastHajjYear || "-"}
                     </div>
                   </div>
                 </div>

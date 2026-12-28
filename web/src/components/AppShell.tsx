@@ -30,8 +30,8 @@ import { BiometricLockGate } from "./BiometricLockGate";
 import { useLang } from "./LanguageContext";
 import { BrandHeaderLogos } from "./BrandMark";
 import { BrandLoader } from "./BrandLoader";
+import { ApkAssetIcon } from "./ApkAssetIcon";
 import {
-  ChatSparkleIcon,
   NavFamilyIcon,
   NavHomeIcon,
   NavOtherIcon,
@@ -51,6 +51,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isSettingsHash, setIsSettingsHash] = useState(false);
   const [locked, setLocked] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
+  const [homeScrolled, setHomeScrolled] = useState(false);
+  const [otherScrolled, setOtherScrolled] = useState(false);
+
+  useEffect(() => {
+    if (pathname !== "/" && pathname !== "/other") {
+      setHomeScrolled(false);
+      setOtherScrolled(false);
+      return;
+    }
+    const onScroll = () => {
+      setHomeScrolled(pathname === "/" && window.scrollY > 110);
+      setOtherScrolled(pathname === "/other" && window.scrollY > 40);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
 
   useEffect(() => {
     const syncHash = () => {
@@ -67,7 +84,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isModalRoute =
     pathname === "/notifications" || (pathname === "/other" && isSettingsHash);
-  const hasCustomHeader = pathname === "/profile" || isModalRoute;
+  const hasCustomHeader =
+    pathname === "/profile" || pathname === "/pass" || isModalRoute;
   const showMainTabFab =
     !isModalRoute &&
     ["/", "/dashboard", "/family", "/workers", "/other"].includes(pathname);
@@ -249,26 +267,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Brand row matching video header (#00653B green on Home, #191919 dark on inner tabs) */}
+      {/* Brand row matching video header (#00653B green on Home top, #191919 dark when scrolled or on inner tabs) */}
       {!isLoginPage && !hasCustomHeader && isAuthorizedRoute && <header
-        className={`sticky top-0 z-20 ${
-          pathname === "/"
+        className={`sticky top-0 z-20 transition-colors ${
+          pathname === "/" && !homeScrolled
             ? "bg-[#00653B] text-white"
             : "bg-white text-[#00653B] dark:bg-[#191919] dark:text-white"
         }`}
       >
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link
-            href="/"
-            aria-label={t.nav.overview}
-            className="flex items-center gap-2 font-bold tracking-tight"
-          >
-            <BrandHeaderLogos
-              variant="header"
-              brandName={t.brandName}
-              lightOnDarkBackground={pathname === "/"}
-            />
-          </Link>
+          {pathname === "/" && homeScrolled ? (
+            <span className="font-ui-oblique text-[19px] font-bold tracking-tight text-[#00653B] dark:text-white">
+              {t.nav.overview}
+            </span>
+          ) : pathname === "/other" ? (
+            otherScrolled ? (
+              <span className="font-ui-oblique text-[19px] font-bold tracking-tight text-[#00653B] dark:text-white">
+                Other Services
+              </span>
+            ) : (
+              <span aria-hidden="true" />
+            )
+          ) : (
+            <Link
+              href="/"
+              aria-label={t.nav.overview}
+              className="flex items-center gap-2 font-bold tracking-tight"
+            >
+              <BrandHeaderLogos
+                variant="header"
+                brandName={t.brandName}
+                lightOnDarkBackground={pathname === "/"}
+              />
+            </Link>
+          )}
 
           <nav className="hidden items-center gap-1 lg:flex">
             {navItems.map((item) => {
@@ -317,9 +349,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/dashboard"
                 aria-label={t.dashboard.searchByService}
-                className="rounded-xl p-2 text-white transition hover:bg-white/15"
+                className={`rounded-xl p-2 transition ${
+                  homeScrolled
+                    ? "text-[#00653B] hover:bg-emerald-50 dark:text-[#B3E2CA] dark:hover:bg-white/10"
+                    : "text-[#B3E2CA] hover:bg-white/15"
+                }`}
               >
-                <Search className="h-[22px] w-[22px] stroke-[1.75]" />
+                <Search className="h-[22px] w-[22px] stroke-[1.6]" />
               </Link>
             )}
 
@@ -328,11 +364,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label={t.nav.other}
               className={`rounded-xl p-2 transition ${
                 pathname === "/"
-                  ? "text-white hover:bg-white/15"
-                  : "text-[#00653B] hover:bg-emerald-50 dark:text-white dark:hover:bg-white/10"
+                  ? homeScrolled
+                    ? "text-[#00653B] hover:bg-emerald-50 dark:text-[#B3E2CA] dark:hover:bg-white/10"
+                    : "text-[#B3E2CA] hover:bg-white/15"
+                  : "text-[#00653B] hover:bg-emerald-50 dark:text-[#B3E2CA] dark:hover:bg-white/10"
               }`}
             >
-              <Settings className="h-[22px] w-[22px] stroke-[1.75]" />
+              <Settings className="h-[22px] w-[22px] stroke-[1.6]" />
             </Link>
 
             <Link
@@ -342,11 +380,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 pathname === "/notifications"
                   ? "bg-[#006B44] text-white"
                   : pathname === "/"
-                    ? "text-white hover:bg-white/15"
-                    : "text-[#00653B] hover:bg-emerald-50 dark:text-white dark:hover:bg-white/10"
+                    ? homeScrolled
+                      ? "text-[#00653B] hover:bg-emerald-50 dark:text-[#B3E2CA] dark:hover:bg-white/10"
+                      : "text-[#B3E2CA] hover:bg-white/15"
+                    : "text-[#00653B] hover:bg-emerald-50 dark:text-[#B3E2CA] dark:hover:bg-white/10"
               }`}
             >
-              <Bell className="h-[22px] w-[22px] stroke-[1.75]" />
+              <Bell className="h-[22px] w-[22px] stroke-[1.6]" />
             </Link>
 
             <button
@@ -415,14 +455,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </main>
 
-      {/* Floating Mint Chat FAB across the 5 main tabs matching video 01:01–02:17 */}
+      {/* Floating Mint Chat FAB across the 5 main tabs matching 06_home_dashboard_top.png */}
       {!isLoginPage && isAuthorizedRoute && showMainTabFab && (
         <Link
           href="/dashboard"
           aria-label={t.home.qaReportTitle}
-          className="fixed bottom-20 end-4 z-20 flex h-13 w-13 items-center justify-center rounded-full bg-[#B3E2CA] text-[#00653B] shadow-lg transition hover:scale-105 hover:bg-[#9FD8BC]"
+          className="fixed bottom-[76px] end-4 z-20 flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#B3E2CA] text-[#151817] shadow-lg transition hover:scale-105 hover:bg-[#9FD8BC]"
         >
-          <ChatSparkleIcon className="h-7 w-7" />
+          <ApkAssetIcon name="chat_assist.svg" size={26} className="h-[26px] w-[26px] text-[#151817]" />
         </Link>
       )}
 

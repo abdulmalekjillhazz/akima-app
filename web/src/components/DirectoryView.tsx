@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { NavFamilyIcon, NavWorkersIcon } from "@/components/PortalIcons";
+import { ApkAssetIcon } from "@/components/ApkAssetIcon";
 import {
   createDirectoryRecord,
   deleteDirectoryRecord,
@@ -196,14 +197,14 @@ export function DirectoryView({ category }: { category: DirectoryCategory }) {
         </button>
       </div>
 
-      <label className="flex h-12 items-center gap-3 rounded-full border border-slate-200/80 bg-white px-4 text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:border-white/5 dark:bg-[#313235] dark:text-slate-300">
-        <Search className="h-5 w-5 shrink-0 text-[#00653B] dark:text-[#B3E2CA]" />
+      <label className="flex h-12 items-center gap-3 rounded-full bg-[#E9ECEF] px-4 text-slate-600 dark:bg-[#494B4E] dark:text-slate-200">
+        <Search className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-200" />
         <input
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search by name, ID"
-          className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+          className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500 dark:placeholder:text-slate-300"
         />
       </label>
 
@@ -216,7 +217,7 @@ export function DirectoryView({ category }: { category: DirectoryCategory }) {
       {filteredItems.length === 0 ? (
         <div className="flex min-h-[42vh] flex-col items-center justify-center px-4 text-center">
           <div className="mb-4 text-slate-400 dark:text-white/90">
-            <HeaderIcon className="h-14 w-14" />
+            <ApkAssetIcon name="family.svg" size={56} className="h-14 w-14 text-slate-400 dark:text-white/90" />
           </div>
           <h2 className="text-[17px] font-extrabold text-slate-900 dark:text-white">
             {isFamily ? "No Family Members" : "No Workers"}

@@ -17,11 +17,24 @@ export interface UserProfileDetails {
   dateOfBirth?: string;
   maritalStatus?: string;
   religion?: string;
+  sponsorshipTransfers?: string;
+  workPermit?: string;
   sponsorName?: string;
   sponsorId?: string;
   bloodType?: string;
+  healthIssueDate?: string;
+  healthExpiryDate?: string;
+  hajjStatus?: string;
+  lastHajjYear?: string;
   passportNumber?: string;
+  passportIssueDate?: string;
   passportExpiry?: string;
+  passportStatus?: string;
+  idIssueDate?: string;
+  idExpiry?: string;
+  licenseType?: string;
+  licenseIssueDate?: string;
+  licenseExpiry?: string;
   travelStatus?: string;
   borderNumber?: string;
 }

@@ -215,15 +215,15 @@ export default function DashboardPage() {
       </div>
 
       <section className="mx-auto max-w-lg space-y-4">
-        <label className="flex h-12 items-center gap-3 rounded-full border border-slate-200/80 bg-white px-4 text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:border-white/5 dark:bg-[#313235] dark:text-slate-300">
-          <Search className="h-5 w-5 shrink-0 text-[#00653B] dark:text-[#B3E2CA]" />
+        <label className="flex h-12 items-center gap-3 rounded-full bg-[#E9ECEF] px-4 text-slate-600 dark:bg-[#494B4E] dark:text-slate-200">
+          <Search className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-200" />
           <input
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             aria-label={t.dashboard.searchByService}
-            placeholder={t.dashboard.searchByService}
-            className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
+            placeholder={`${t.dashboard.searchByService}...`}
+            className="font-ui-oblique min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-500 dark:placeholder:text-slate-300"
           />
         </label>
         <div className="grid grid-cols-2 gap-3.5">

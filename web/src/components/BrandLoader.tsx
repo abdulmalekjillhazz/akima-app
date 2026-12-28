@@ -20,7 +20,13 @@ export function BrandLoader({
       }
     >
       <div className="flex flex-col items-center gap-3.5">
-        <BrandMarkIcon className="h-14 w-12 animate-pulse" />
+        <BrandMarkIcon
+          className={
+            footerBrand && fullScreen
+              ? "h-20 w-auto"
+              : "h-14 w-12 animate-pulse"
+          }
+        />
         {label ? (
           <span className="font-ui-oblique text-[13px] font-medium tracking-wide text-slate-600 dark:text-slate-200">
             {label}
@@ -28,7 +34,7 @@ export function BrandLoader({
         ) : null}
       </div>
       {footerBrand && fullScreen ? (
-        <span className="absolute bottom-10 text-xs font-bold tracking-[0.22em] uppercase text-slate-500 dark:text-slate-300">
+        <span className="absolute bottom-12 text-[13px] font-medium tracking-[0.14em] uppercase text-slate-500 dark:text-slate-300">
           {footerBrand}
         </span>
       ) : null}

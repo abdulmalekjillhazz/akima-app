@@ -239,6 +239,21 @@ export function PermitsCarryIcon({ className = "h-10 w-10" }: IconProps) {
 /**
  * Floating Support/Chat Bubble + Sparkle Star icon matching bottom-right FAB
  */
+export function SolidInfoBadge({ className = "h-9 w-9" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <circle cx="12" cy="12" r="10.5" fill="#4B8FD9" />
+      <circle cx="12" cy="7.8" r="1.25" fill="#FFFFFF" />
+      <path
+        d="M12 11.4v5.3"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function ChatSparkleIcon({ className = "h-6 w-6" }: IconProps) {
   return (
     <svg

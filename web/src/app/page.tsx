@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
-  Info,
   MessageSquareText,
   Shield,
   Star,
@@ -12,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandSealWatermark } from "@/components/BrandMark";
+import { SolidInfoBadge } from "@/components/PortalIcons";
 import {
   fetchMyAssets,
   type AeroUser,
@@ -25,10 +25,7 @@ import {
 import { useLang } from "@/components/LanguageContext";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
-import {
-  TrafficNoticeIcon,
-  TravelFoldMapIcon,
-} from "@/components/PortalIcons";
+import { isDocumentExpired } from "@/lib/dateUtils";
 
 export default function HomePage() {
   const { t } = useLang();
@@ -46,6 +43,7 @@ export default function HomePage() {
     title: string;
     asset: UserAssetItem;
   } | null>(null);
+  const [expiredDialogOpen, setExpiredDialogOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -100,12 +98,14 @@ export default function HomePage() {
       kind: "id-card" as const,
       title: t.home.idCard,
       asset: idCard,
+      expired: isDocumentExpired(user?.details?.idExpiry),
       placeholderClass: "from-slate-500 to-slate-700",
     },
     {
       kind: "driving-license" as const,
       title: t.home.drivingLicense,
       asset: drivingLicense,
+      expired: isDocumentExpired(user?.details?.licenseExpiry),
       placeholderClass: "from-[#00A0B5] to-[#006B7D]",
     },
   ];
@@ -146,33 +146,31 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto max-w-lg space-y-4 pb-1">
-        {/* Dismissible Important Updates banner matching video 02:28 */}
+        {/* Dismissible Important Updates banner matching 06_home_dashboard_top.png */}
         {showUpdateNotice && (
-          <div className="relative rounded-2xl border border-slate-200/80 bg-white p-4 text-slate-900 shadow-sm dark:border-[#484C50] dark:bg-[#313235] dark:text-white">
-            <button
-              type="button"
-              onClick={() => setShowUpdateNotice(false)}
-              aria-label="Dismiss"
-              className="absolute end-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <div className="flex items-start gap-3.5 pe-8">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-[#2581C4] dark:bg-sky-950/60 dark:text-sky-300">
-                <Info className="h-5 w-5" />
-              </div>
+          <div className="rounded-2xl border border-slate-200/80 border-s-4 border-s-[#60A5FA] bg-white p-4 text-slate-900 shadow-sm dark:border-[#484C50] dark:border-s-[#60A5FA] dark:bg-[#313235] dark:text-white">
+            <div className="flex items-start gap-3.5">
+              <SolidInfoBadge className="h-9 w-9 shrink-0" />
               <div className="min-w-0 flex-1">
                 <h2 className="font-ui-oblique text-[15px] font-bold">Get Important Updates</h2>
-                <p className="font-ui-oblique mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-300">
+                <p className="font-ui-oblique mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-200">
                   Allow notifications to never miss crucial information.
                 </p>
-                <div className="mt-2.5 flex justify-end">
+                <div className="mt-3 flex items-center justify-end gap-3">
                   <Link
                     href="/notifications"
-                    className="font-ui-oblique text-[13px] font-semibold text-[#006B44] transition hover:underline dark:text-[#B8E0CB]"
+                    className="font-ui-oblique text-[13px] font-semibold text-[#006B44] transition hover:underline dark:text-[#B3E2CA]"
                   >
                     Turn On Notifications
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShowUpdateNotice(false)}
+                    aria-label="Dismiss"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
             </div>
@@ -227,39 +225,16 @@ export default function HomePage() {
             {t.home.digitalDocuments}
           </h1>
           <Link
-            href="/profile"
-            className="font-ui-oblique shrink-0 text-[13.5px] font-semibold text-[#006B44] dark:text-[#D1D5DB]"
+            href="/pass"
+            className="font-ui-oblique shrink-0 text-[13.5px] font-semibold text-[#006B44] dark:text-[#B3E2CA]"
           >
             {t.dashboard.seeAll}
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-3.5">
-          {documentCards.map((card) =>
-            card.asset && token ? (
-              <button
-                key={card.kind}
-                type="button"
-                onClick={() => setViewerCard({ title: card.title, asset: card.asset! })}
-                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] text-start shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition hover:ring-2 hover:ring-[#B3E2CA]/40"
-              >
-                <ProtectedAssetImage
-                  token={token}
-                  assetId={card.asset.id}
-                  revision={card.asset.updatedAt}
-                  alt={card.title}
-                  unavailableText={t.profile.imageUnavailable}
-                  className="h-full w-full object-cover"
-                />
-                <span className="font-ui-oblique absolute inset-x-0 top-0 whitespace-nowrap bg-gradient-to-b from-black/45 to-transparent px-3.5 pb-5 pt-3 text-[13px] font-semibold text-white">
-                  {card.title}
-                </span>
-              </button>
-            ) : (
-              <Link
-                key={card.kind}
-                href="/profile"
-                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
-              >
+          {documentCards.map((card) => {
+            const cardFace = (
+              <>
                 <div
                   className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br ${
                     card.kind === "id-card"
@@ -267,19 +242,56 @@ export default function HomePage() {
                       : "from-[#009DB2] via-[#007484] to-[#004A56]"
                   }`}
                 >
-                  <BrandSealWatermark className="pointer-events-none absolute -bottom-7 -end-4 h-28 w-28 text-white/20" />
+                  <BrandSealWatermark className="pointer-events-none absolute -bottom-7 -end-4 h-28 w-28 brightness-0 invert opacity-75" />
                 </div>
-                <span className="font-ui-oblique absolute inset-x-0 top-0 whitespace-nowrap bg-gradient-to-b from-black/45 to-transparent px-3.5 pb-5 pt-3 text-[13px] font-semibold text-white">
+                <span className="font-ui-oblique absolute inset-x-0 top-0 whitespace-nowrap px-3.5 pt-3 text-[13px] font-semibold text-white">
                   {card.title}
                 </span>
+                {card.expired && (
+                  <span className="font-ui-oblique absolute bottom-3 start-3 rounded-full bg-[#9F1D2B] px-3 py-0.5 text-[11px] font-semibold text-white shadow">
+                    Expired
+                  </span>
+                )}
+              </>
+            );
+
+            return card.expired || (card.asset && token) ? (
+              <button
+                key={card.kind}
+                type="button"
+                onClick={() => {
+                  if (card.expired) {
+                    setExpiredDialogOpen(true);
+                  } else if (card.asset) {
+                    setViewerCard({ title: card.title, asset: card.asset });
+                  }
+                }}
+                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] text-start shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition hover:ring-2 hover:ring-[#B3E2CA]/40"
+              >
+                {cardFace}
+              </button>
+            ) : (
+              <Link
+                key={card.kind}
+                href="/pass"
+                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
+              >
+                {cardFace}
               </Link>
-            ),
-          )}
+            );
+          })}
         </div>
       </section>
 
-      <section className="quick-access-arches relative -mx-4 mt-5 bg-[#00653B] px-4 pb-6 pt-5 text-white">
-        <div className="mx-auto max-w-lg space-y-3.5">
+      <section className="relative -mx-4 mt-5 overflow-hidden bg-[#00653B] px-4 pb-6 pt-5 text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/absher/images/header_pattern.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 h-52 w-56 select-none object-cover object-left-top opacity-[0.14] brightness-0 invert"
+        />
+        <div className="relative z-10 mx-auto max-w-lg space-y-3.5">
         <h2 className="text-[19px] font-extrabold text-white">
           {t.home.quickServices}
         </h2>
@@ -321,7 +333,7 @@ export default function HomePage() {
             className="flex min-h-[120px] flex-col justify-between rounded-[16px] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-white/30 dark:bg-[#313235]"
           >
             <div className="text-[#00653B] dark:text-[#B3E2CA]">
-              <TravelFoldMapIcon className="h-10 w-10" />
+              <ApkAssetIcon name="travel.svg" size={40} className="h-10 w-10" />
             </div>
             <div className="font-ui-oblique text-[13.5px] font-semibold text-slate-900 dark:text-white">
               {t.home.qaTravelTitle}
@@ -341,14 +353,14 @@ export default function HomePage() {
           </Link>
 
           <Link
-            href="/dashboard"
+            href="/profile"
             className="flex min-h-[120px] flex-col justify-between rounded-[16px] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.12)] transition hover:ring-2 hover:ring-white/30 dark:bg-[#313235]"
           >
             <div className="text-[#00653B] dark:text-[#B3E2CA]">
-              <TrafficNoticeIcon className="h-10 w-10" />
+              <ApkAssetIcon name="qa_photo.svg" size={40} className="h-10 w-10" />
             </div>
             <div className="font-ui-oblique text-[13.5px] font-semibold text-slate-900 dark:text-white">
-              {t.home.qaTrafficTitle}
+              {t.home.qaUpdatePhotoTitle}
             </div>
           </Link>
         </div>
@@ -417,7 +429,7 @@ export default function HomePage() {
                 </button>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-300">
-                How would you rate your experience using Abdul services?
+                How would you rate your experience using {t.brandName} services?
               </p>
               <div className="flex justify-center gap-2 py-1">
                 {[1, 2, 3, 4, 5].map((n) => (
@@ -482,12 +494,37 @@ export default function HomePage() {
             </div>
             <div className="mx-auto flex w-full max-w-md justify-center">
               <Link
-                href="/profile"
+                href="/pass"
                 onClick={() => setViewerCard(null)}
                 className="font-ui-oblique rounded-full bg-[#B3E2CA] px-5 py-2.5 text-xs font-bold text-[#003820]"
               >
                 {t.home.manageDocuments}
               </Link>
+            </div>
+          </div>
+        )}
+        {expiredDialogOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-5 backdrop-blur-[1px]"
+          >
+            <div className="w-full max-w-sm rounded-[24px] bg-white p-6 text-slate-900 shadow-2xl dark:bg-[#313235] dark:text-white">
+              <h3 className="font-ui-oblique text-[19px] font-extrabold">
+                Digital Document Expired
+              </h3>
+              <p className="font-ui-oblique mt-2.5 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-200">
+                The Digital Document has expired. Please pull to update your Digital Documents.
+              </p>
+              <div className="mt-5 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setExpiredDialogOpen(false)}
+                  className="font-ui-oblique rounded-xl px-4 py-2 text-sm font-bold text-[#00653B] transition hover:bg-emerald-50 dark:text-[#B3E2CA] dark:hover:bg-white/10"
+                >
+                  OK
+                </button>
+              </div>
             </div>
           </div>
         )}

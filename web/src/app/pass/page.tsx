@@ -1,87 +1,125 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
-  BadgeCheck,
-  Check,
-  Copy,
   CreditCard,
   Loader2,
   LogIn,
   QrCode,
+  RefreshCw,
   ShieldCheck,
   WifiOff,
+  X,
 } from "lucide-react";
-import { fetchMyPass, type PassSummary } from "@/lib/api";
-import { getAuthToken, getStoredUser } from "@/lib/storage";
+import {
+  fetchCurrentUser,
+  fetchMyAssets,
+  fetchMyPass,
+  type AeroUser,
+  type PassSummary,
+  type UserAssetItem,
+} from "@/lib/api";
+import { getAuthToken, getStoredUser, updateStoredUser } from "@/lib/storage";
 import { loadEncryptedPassFromVault, saveEncryptedPassToVault } from "@/lib/secureCache";
+import { isDocumentExpired } from "@/lib/dateUtils";
 import { QrPreview } from "@/components/QrPreview";
-import { ApkAssetIcon } from "@/components/ApkAssetIcon";
+import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
 import { BrandMarkIcon, BrandSealWatermark } from "@/components/BrandMark";
 import { useLang } from "@/components/LanguageContext";
 
+type DocKind = "id-card" | "driving-license";
+
 export default function PassPage() {
   const { t, isRtl } = useLang();
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<AeroUser | null>(null);
   const [pass, setPass] = useState<PassSummary | null>(null);
+  const [assets, setAssets] = useState<UserAssetItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [fromOfflineVault, setFromOfflineVault] = useState(false);
-  const [cardSide, setCardSide] = useState<"back" | "front">("front");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const token = getAuthToken();
-    const user = getStoredUser();
-    if (!token || !user) {
+  const [viewerDoc, setViewerDoc] = useState<{
+    kind: DocKind;
+    title: string;
+    asset?: UserAssetItem;
+  } | null>(null);
+  const [viewerSlide, setViewerSlide] = useState<"card" | "qr">("card");
+  const [expiredDialogOpen, setExpiredDialogOpen] = useState(false);
+
+  const loadDocuments = useCallback(async (isRefresh = false) => {
+    const authToken = getAuthToken();
+    const storedUser = getStoredUser();
+    setToken(authToken);
+    setUser(storedUser);
+    if (!authToken || !storedUser) {
       setLoading(false);
+      setRefreshing(false);
       return;
     }
 
-    fetchMyPass(token)
-      .then(async (res) => {
-        setPass(res.pass);
-        setFromOfflineVault(false);
-        await saveEncryptedPassToVault(user, res.pass);
-      })
-      .catch(async (err) => {
-        const cached = await loadEncryptedPassFromVault(user);
-        if (cached) {
-          setPass(cached.pass);
-          setFromOfflineVault(true);
-        } else {
-          setError(err instanceof Error ? err.message : "Failed to load pass.");
-        }
-      })
-      .finally(() => setLoading(false));
+    if (isRefresh) {
+      setRefreshing(true);
+    }
+
+    try {
+      const [passRes, assetsRes, meRes] = await Promise.all([
+        fetchMyPass(authToken),
+        fetchMyAssets(authToken),
+        fetchCurrentUser(authToken).catch(() => null),
+      ]);
+      setPass(passRes.pass);
+      setAssets(assetsRes.items);
+      if (meRes?.user) {
+        setUser(meRes.user);
+        updateStoredUser(meRes.user);
+      }
+      setFromOfflineVault(false);
+      setLastUpdated(new Date());
+      setError(null);
+      await saveEncryptedPassToVault(meRes?.user ?? storedUser, passRes.pass);
+    } catch (err) {
+      const cached = await loadEncryptedPassFromVault(storedUser);
+      if (cached) {
+        setPass(cached.pass);
+        setFromOfflineVault(true);
+        setLastUpdated(new Date(cached.cachedAt));
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to load digital documents.");
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, []);
 
-  const handleCopy = async () => {
-    if (!pass) return;
-    await navigator.clipboard.writeText(pass.passCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
+  useEffect(() => {
+    void loadDocuments(false);
+  }, [loadDocuments]);
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#0B6E4F] dark:text-[#7DD3AC]" />
+      <div className="flex min-h-[45vh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-[#00653B] dark:text-[#B3E2CA]" />
       </div>
     );
   }
 
-  if (!pass) {
+  if (!pass || !token) {
     return (
-      <div className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-white/10 dark:bg-[#242827]">
-        <h1 className="text-lg font-semibold">{t.pass.title}</h1>
-        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+      <div className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-white/10 dark:bg-[#313235]">
+        <h1 className="text-lg font-semibold">{t.home.digitalDocuments}</h1>
+        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-300">
           {error || t.pass.authDesc}
         </p>
         <Link
           href="/login"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0B6E4F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#09593F]"
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#00653B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#005230]"
         >
           <LogIn className="h-4 w-4" /> {t.nav.signIn}
         </Link>
@@ -90,9 +128,148 @@ export default function PassPage() {
   }
 
   const qrContent = pass.qrPayload || `ABSHER:PASS:${pass.passCode}`;
+  const idCardAsset = assets.find((a) => a.kind === "id-card");
+  const licenseAsset = assets.find((a) => a.kind === "driving-license");
+  const profilePhotoAsset = assets.find((a) => a.kind === "profile-photo");
+
+  const idExpired = isDocumentExpired(user?.details?.idExpiry);
+  const licenseExpired = isDocumentExpired(user?.details?.licenseExpiry);
+
+  const formattedUpdated = lastUpdated
+    ? lastUpdated.toLocaleString("en-US", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
+
+  const openDocument = (kind: DocKind, title: string, expired: boolean, asset?: UserAssetItem) => {
+    if (expired) {
+      setExpiredDialogOpen(true);
+      return;
+    }
+    setViewerDoc({ kind, title, asset });
+    setViewerSlide("card");
+  };
+
+  const renderFallbackCardFace = (kind: DocKind, rotated = false) => {
+    const isId = kind === "id-card";
+    return (
+      <div
+        className={`relative overflow-hidden rounded-[18px] border border-slate-200 bg-gradient-to-br from-[#F7FAF8] via-[#FFFFFF] to-[#E6F1EB] text-slate-900 shadow-md ${
+          rotated ? "h-full w-full p-5" : "aspect-[1.58/1] p-4"
+        }`}
+      >
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.1]">
+          <BrandSealWatermark className="h-44 w-44 text-[#00653B]" />
+        </div>
+        <div className="relative z-10 flex h-full flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="text-[12px] font-bold text-[#00653B]">
+                {isId ? "هوية مقيم" : "رخصة سياقة"}
+              </div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {isId ? t.home.idCard : t.home.drivingLicense}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <BrandMarkIcon className="h-5 w-auto" preserveOriginalColor />
+            </div>
+          </div>
+
+          <div className="flex items-end gap-3">
+            <div className="h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-300 bg-slate-100">
+              {profilePhotoAsset ? (
+                <ProtectedAssetImage
+                  token={token}
+                  assetId={profilePhotoAsset.id}
+                  revision={profilePhotoAsset.updatedAt}
+                  alt={pass.holderName}
+                  unavailableText=""
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-[#00653B]">
+                  {pass.holderName.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1 space-y-0.5 text-[11px]">
+              <div className="truncate text-[13px] font-extrabold uppercase text-slate-900">
+                {pass.holderName}
+              </div>
+              <div dir="ltr" className="font-mono text-xs font-bold text-[#00653B]">
+                {user?.userId || pass.passCode}
+              </div>
+              <div className="text-[10px] text-slate-600">
+                {isId
+                  ? `Expiry: ${user?.details?.idExpiry || "Valid"}`
+                  : `Type: ${user?.details?.licenseType || "Private"}`}
+              </div>
+            </div>
+            <QrPreview value={qrContent} size={52} compact />
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const docSections: {
+    kind: DocKind;
+    title: string;
+    expired: boolean;
+    asset?: UserAssetItem;
+  }[] = [
+    {
+      kind: "id-card",
+      title: t.home.idCard,
+      expired: idExpired,
+      asset: idCardAsset,
+    },
+    {
+      kind: "driving-license",
+      title: t.home.drivingLicense,
+      expired: licenseExpired,
+      asset: licenseAsset,
+    },
+  ];
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
+    <div className="mx-auto max-w-lg space-y-5 pb-6" dir={isRtl ? "rtl" : "ltr"}>
+      {/* Header matching 17_digital_documents.png */}
+      <div className="sticky top-0 z-20 -mx-4 -mt-5 flex items-center gap-3 bg-[#F4F6F8] px-4 py-3.5 dark:bg-[#191919]">
+        <Link
+          href="/"
+          aria-label={t.login.back}
+          className="flex h-9 w-9 items-center justify-center rounded-full text-[#00653B] hover:bg-black/5 dark:text-[#B3E2CA] dark:hover:bg-white/10"
+        >
+          <ArrowLeft className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
+        </Link>
+        <h1 className="font-ui-oblique text-[19px] font-extrabold text-slate-900 dark:text-white">
+          Digital Documents
+        </h1>
+      </div>
+
+      {/* Last updated + Pull/Tap to update matching 17_digital_documents.png */}
+      <div className="text-center">
+        <button
+          type="button"
+          onClick={() => void loadDocuments(true)}
+          disabled={refreshing}
+          className="font-ui-oblique inline-flex flex-col items-center gap-0.5 text-[11.5px] leading-snug text-slate-500 transition hover:text-[#00653B] dark:text-slate-300 dark:hover:text-[#B3E2CA]"
+        >
+          {formattedUpdated && <span>Last updated: {formattedUpdated}</span>}
+          <span className="inline-flex items-center gap-1">
+            {refreshing && <RefreshCw className="h-3 w-3 animate-spin" />}
+            Pull to update.
+          </span>
+        </button>
+      </div>
+
       {fromOfflineVault && (
         <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-200">
           <WifiOff className="h-4 w-4 shrink-0" />
@@ -100,169 +277,167 @@ export default function PassPage() {
         </div>
       )}
 
-      {/* Front / QR Back switcher */}
-      <div className="flex rounded-2xl bg-white p-1 shadow-sm dark:bg-[#242827]">
-        <button
-          type="button"
-          onClick={() => setCardSide("front")}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
-            cardSide === "front"
-              ? "bg-[#0B6E4F] text-white"
-              : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/5"
-          }`}
-        >
-          <CreditCard className="h-3.5 w-3.5" />
-          {t.pass.frontSide}
-        </button>
-        <button
-          type="button"
-          onClick={() => setCardSide("back")}
-          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
-            cardSide === "back"
-              ? "bg-[#0B6E4F] text-white"
-              : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/5"
-          }`}
-        >
-          <QrCode className="h-3.5 w-3.5" />
-          {t.pass.backSide}
-        </button>
+      <div className="space-y-6">
+        {docSections.map((doc) => (
+          <section key={doc.kind} className="space-y-2.5">
+            <h2 className="text-[18px] font-extrabold text-slate-900 dark:text-white">
+              {doc.title}
+            </h2>
+            <button
+              type="button"
+              onClick={() => openDocument(doc.kind, doc.title, doc.expired, doc.asset)}
+              className="block w-full overflow-hidden rounded-[18px] bg-white text-start shadow-[0_4px_16px_rgba(0,0,0,0.22)] transition hover:ring-2 hover:ring-[#B3E2CA]/50 dark:bg-[#313235]"
+            >
+              {doc.asset ? (
+                <div className="relative aspect-[1.58/1] w-full overflow-hidden bg-slate-900">
+                  <ProtectedAssetImage
+                    token={token}
+                    assetId={doc.asset.id}
+                    revision={doc.asset.updatedAt}
+                    alt={doc.title}
+                    unavailableText={t.profile.imageUnavailable}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ) : (
+                renderFallbackCardFace(doc.kind)
+              )}
+
+              {doc.expired && (
+                <div className="flex items-center gap-3.5 bg-[#2D2F31] px-4 py-3.5 text-white">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#9F1D2B] text-white">
+                    <X className="h-4 w-4 stroke-[2.5]" />
+                  </span>
+                  <p className="font-ui-oblique text-[12.5px] leading-snug text-slate-200">
+                    The document for this card is expired or invalid. Make sure you have a valid
+                    document to use it.
+                  </p>
+                </div>
+              )}
+            </button>
+          </section>
+        ))}
       </div>
 
-      {cardSide === "front" ? (
-        <div className="company-id-card relative overflow-hidden rounded-3xl border border-amber-900/15 p-6 shadow-md dark:border-white/10">
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.09]">
-            <BrandSealWatermark className="h-52 w-52 text-[#00653B] dark:text-[#7DD3AC]" />
+      {/* Fullscreen Rotated Card / Centered QR Viewer matching 18_ & 19_ */}
+      {viewerDoc && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#252729] p-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-ui-oblique text-sm font-semibold text-slate-300">
+              {viewerDoc.title}
+            </span>
+            <button
+              type="button"
+              onClick={() => setViewerDoc(null)}
+              aria-label="Close"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white/10"
+            >
+              <X className="h-6 w-6" />
+            </button>
           </div>
 
-          <div className="relative z-10 space-y-5">
-            <div className="flex items-center justify-between border-b border-amber-900/10 pb-3 dark:border-white/10">
-              <div className="flex items-center gap-2">
-                <BrandMarkIcon className="h-6 w-5 text-[#00653B] dark:text-[#7DD3AC]" brandName={t.brandName} />
-                <span className="text-xs font-bold uppercase tracking-wider text-[#00653B] dark:text-[#7DD3AC]">
-                  {t.home.companyCardHeader}
-                </span>
-              </div>
-              {pass.isVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#0B6E4F] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                  <BadgeCheck className="h-3.5 w-3.5" /> {t.common.verified}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="flex flex-col items-center gap-2">
-                <div className="flex h-20 w-18 items-center justify-center rounded-xl border border-slate-300/70 bg-sky-100/90 text-[#0B6E4F] shadow-inner dark:border-white/15 dark:bg-[#27312E] dark:text-[#7DD3AC]">
-                  <ApkAssetIcon name="person.svg" size={44} className="h-11 w-11" />
-                </div>
-                <QrPreview value={qrContent} size={68} compact />
-              </div>
-
-              <dl className="flex-1 space-y-2 text-xs">
-                <div>
-                  <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {t.home.holderLabel}
-                  </dt>
-                  <dd className="text-base font-bold text-slate-900 dark:text-white">
-                    {pass.holderName}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {t.home.idNumberLabel}
-                  </dt>
-                  <dd
-                    dir="ltr"
-                    className="font-mono text-sm font-bold text-[#0B6E4F] dark:text-[#7DD3AC]"
-                  >
-                    {pass.passCode}
-                  </dd>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {t.pass.role}
-                    </dt>
-                    <dd className="font-semibold capitalize">{pass.role}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {t.pass.activeRequests}
-                    </dt>
-                    <dd className="font-semibold">{pass.activeServicesCount}</dd>
-                  </div>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {t.home.badge}
-                  </dt>
-                  <dd className="font-semibold text-slate-800 dark:text-slate-200">
-                    {t.home.companyNameValue}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#242827]">
-          <div className="aero-pattern bg-[#0B6E4F] p-6 text-white dark:bg-[#09593F]">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-100">
-                <BrandMarkIcon className="h-5 w-4 text-white" brandName={t.brandName} />
-                {t.pass.title}
-              </span>
-              {pass.isVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium">
-                  <BadgeCheck className="h-3.5 w-3.5" /> {t.common.verified}
-                </span>
-              )}
-            </div>
-            <h1 className="mt-2 text-2xl font-bold">{pass.holderName}</h1>
-            <p className="mt-0.5 text-xs capitalize text-emerald-100">
-              {t.pass.role}: {pass.role} • {t.pass.activeRequests}: {pass.activeServicesCount}
-            </p>
-          </div>
-
-          <div className="flex flex-col items-center gap-4 p-6">
-            <QrPreview value={qrContent} size={210} />
-
-            <div className="w-full rounded-2xl bg-slate-50 p-4 text-center dark:bg-[#171A19]">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t.pass.passCode}
-              </div>
-              <div className="mt-1 flex items-center justify-center gap-2">
-                <span dir="ltr" className="font-mono text-lg font-bold tracking-wider">
-                  {pass.passCode}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-[#242827] dark:text-slate-300"
-                  title="Copy pass code"
-                >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+          <div className="flex flex-1 items-center justify-center overflow-hidden">
+            {viewerSlide === "card" ? (
+              <div className="flex w-full max-w-[360px] items-center justify-center">
+                <div className="w-[min(78vh,480px)] -rotate-90 sm:rotate-0">
+                  {viewerDoc.asset ? (
+                    <div className="overflow-hidden rounded-[20px] bg-white shadow-2xl">
+                      <ProtectedAssetImage
+                        token={token}
+                        assetId={viewerDoc.asset.id}
+                        revision={viewerDoc.asset.updatedAt}
+                        alt={viewerDoc.title}
+                        unavailableText={t.profile.imageUnavailable}
+                        className="aspect-[1.58/1] w-full object-cover"
+                      />
+                    </div>
                   ) : (
-                    <Copy className="h-3.5 w-3.5" />
+                    renderFallbackCardFace(viewerDoc.kind)
                   )}
-                </button>
+                </div>
               </div>
-              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                {t.pass.issued} {new Date(pass.issuedAt).toLocaleDateString()} •{" "}
-                {t.pass.offlineQrNote}
-              </p>
-            </div>
+            ) : (
+              <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl bg-[#313235] px-6 py-10 shadow-2xl">
+                <QrPreview value={qrContent} size={230} showBrandCenter />
+                <div className="text-center">
+                  <div dir="ltr" className="font-mono text-sm font-bold tracking-wider text-white">
+                    {pass.passCode}
+                  </div>
+                  <p className="font-ui-oblique mt-1 text-[11px] text-slate-300">
+                    {t.home.verifyQrHint}
+                  </p>
+                </div>
+                <Link
+                  href={`/verify?code=${encodeURIComponent(pass.passCode)}`}
+                  onClick={() => setViewerDoc(null)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#B3E2CA] px-4 py-2 text-xs font-bold text-[#003820]"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" /> {t.pass.testVerify}
+                  <ArrowRight className={`h-3.5 w-3.5 ${isRtl ? "rotate-180" : ""}`} />
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setViewerSlide("card")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                viewerSlide === "card"
+                  ? "bg-[#B3E2CA] text-[#003820]"
+                  : "bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <CreditCard className="h-3.5 w-3.5" />
+              {t.pass.frontSide}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewerSlide("qr")}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                viewerSlide === "qr"
+                  ? "bg-[#B3E2CA] text-[#003820]"
+                  : "bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              QR Code
+            </button>
           </div>
         </div>
       )}
 
-      <Link
-        href={`/verify?code=${encodeURIComponent(pass.passCode)}`}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0B6E4F] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#09593F]"
-      >
-        <ShieldCheck className="h-4 w-4" /> {t.pass.testVerify}{" "}
-        <ArrowRight className={`h-4 w-4 ${isRtl ? "rotate-180" : ""}`} />
-      </Link>
+      {/* Digital Document Expired popup matching 20_digital_document_expired_popup.png */}
+      {expiredDialogOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-5 backdrop-blur-[1px]"
+        >
+          <div className="w-full max-w-sm rounded-[24px] bg-white p-6 text-slate-900 shadow-2xl dark:bg-[#313235] dark:text-white">
+            <h3 className="font-ui-oblique text-[19px] font-extrabold">
+              Digital Document Expired
+            </h3>
+            <p className="font-ui-oblique mt-2.5 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-200">
+              The Digital Document has expired. Please pull to update your Digital Documents.
+            </p>
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setExpiredDialogOpen(false)}
+                className="font-ui-oblique rounded-xl px-4 py-2 text-sm font-bold text-[#00653B] transition hover:bg-emerald-50 dark:text-[#B3E2CA] dark:hover:bg-white/10"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
