@@ -85,7 +85,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isModalRoute =
     pathname === "/notifications" || (pathname === "/other" && isSettingsHash);
   const hasCustomHeader =
-    pathname === "/profile" || pathname === "/pass" || isModalRoute;
+    pathname === "/profile" ||
+    pathname === "/pass" ||
+    pathname === "/locations" ||
+    pathname === "/enable-biometrics" ||
+    isModalRoute;
   const showMainTabFab =
     !isModalRoute &&
     ["/", "/dashboard", "/family", "/workers", "/other"].includes(pathname);

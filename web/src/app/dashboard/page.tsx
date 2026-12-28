@@ -273,7 +273,7 @@ export default function DashboardPage() {
         </div>
 
         {services.length === 0 ? (
-          <div className="rounded-2xl bg-white p-6 text-center text-xs text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:bg-[#242827] dark:text-slate-400">
+          <div className="rounded-2xl bg-white p-6 text-center text-xs text-slate-500 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:bg-[#313235] dark:text-slate-300">
             {t.dashboard.noRequests}
           </div>
         ) : (
@@ -281,7 +281,7 @@ export default function DashboardPage() {
             {services.map((item) => (
               <div
                 key={item.id}
-                className="rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:bg-[#242827]"
+                className="rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:bg-[#313235]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -292,7 +292,7 @@ export default function DashboardPage() {
                       >
                         {item.referenceCode}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-[#171A19] dark:text-slate-300">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-[#191919] dark:text-slate-300">
                         {t.dashboard.services[item.serviceType]?.title || item.serviceType}
                       </span>
                       <span
@@ -340,7 +340,7 @@ export default function DashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleStatusChange(item.id, "completed")}
-                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-[#006B44] hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-[#7DD3AC]"
+                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-[#00653B] hover:bg-emerald-100 dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> {t.dashboard.complete}
                       </button>
@@ -349,7 +349,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => handleStatusChange(item.id, "cancelled")}
-                      className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-200 dark:bg-[#171A19] dark:text-slate-300"
+                      className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-200 dark:bg-[#191919] dark:text-slate-300"
                     >
                       <XCircle className="h-3.5 w-3.5" /> {t.dashboard.cancelReq}
                     </button>
@@ -366,10 +366,10 @@ export default function DashboardPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleCreateService}
-            className="w-full max-w-md space-y-3.5 rounded-3xl bg-white p-5 shadow-2xl dark:bg-[#242827]"
+            className="w-full max-w-md space-y-3.5 rounded-3xl bg-white p-5 shadow-2xl dark:bg-[#313235]"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
-              <h2 className="text-base font-bold text-[#006B44] dark:text-[#7DD3AC]">
+              <h2 className="text-base font-bold text-[#00653B] dark:text-[#B3E2CA]">
                 {title || t.dashboard.services[serviceType].title}
               </h2>
               <button
@@ -388,7 +388,7 @@ export default function DashboardPage() {
               <select
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value as ServiceType)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#006B44] dark:border-white/10 dark:bg-[#171A19]"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
               >
                 {(Object.keys(t.dashboard.services) as ServiceType[]).map((key) => (
                   <option key={key} value={key}>
@@ -409,7 +409,7 @@ export default function DashboardPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={t.dashboard.requestTitlePlaceholder}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#006B44] dark:border-white/10 dark:bg-[#171A19]"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
               />
             </div>
 
@@ -424,7 +424,7 @@ export default function DashboardPage() {
                   value={flightNumber}
                   onChange={(e) => setFlightNumber(e.target.value)}
                   placeholder="REF-104"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm uppercase outline-none focus:border-[#006B44] dark:border-white/10 dark:bg-[#171A19]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm uppercase outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
                 />
               </div>
               <div className="space-y-1">
@@ -436,7 +436,7 @@ export default function DashboardPage() {
                   dir="ltr"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#006B44] dark:border-white/10 dark:bg-[#171A19]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
                 />
               </div>
             </div>
@@ -450,14 +450,14 @@ export default function DashboardPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t.dashboard.notesPlaceholder}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#006B44] dark:border-white/10 dark:bg-[#171A19]"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#006B44] py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#005536] active:scale-[0.99] disabled:opacity-60"
+              className="font-ui-oblique flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#00653B] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#005230] active:scale-[0.99] disabled:opacity-60 dark:bg-[#B3E2CA] dark:text-[#003820]"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {t.dashboard.saveRequest}

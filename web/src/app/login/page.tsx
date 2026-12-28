@@ -110,7 +110,9 @@ function NicStarburstIcon({ className = "h-5 w-5" }: { className?: string }) {
 export default function LoginPage() {
   const router = useRouter();
   const { lang, setLang, t, isRtl } = useLang();
-  const [view, setView] = useState<"gateway" | "public-services" | "form">("gateway");
+  const [view, setView] = useState<"gateway" | "public-services" | "nafath-error" | "form">(
+    "gateway",
+  );
   const [transitioning, setTransitioning] = useState(false);
   const [publicSearch, setPublicSearch] = useState("");
   const [selectedPublicService, setSelectedPublicService] = useState<{
@@ -458,6 +460,62 @@ export default function LoginPage() {
     );
   }
 
+  const enterNafathFlow = () => {
+    setError(null);
+    setInfo(null);
+    setTransitioning(true);
+    setTimeout(() => {
+      setTransitioning(false);
+      setView("nafath-error");
+    }, 520);
+  };
+
+  if (!challenge && view === "nafath-error") {
+    return (
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-[#F4F6F8] px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+0.9rem)] text-slate-900 dark:bg-[#191919] dark:text-white">
+        <header className="flex items-center">
+          <button
+            type="button"
+            onClick={() => setView("gateway")}
+            aria-label={t.login.back}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[#00653B] hover:bg-black/5 dark:text-[#B3E2CA] dark:hover:bg-white/10"
+          >
+            <ArrowLeft className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
+          </button>
+        </header>
+
+        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#00653B]/10 text-[#00653B] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]">
+            <AlertCircle className="h-9 w-9 stroke-[1.6]" />
+          </div>
+          <h1 className="mt-5 text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white">
+            {t.login.nafathCannotProceedTitle}
+          </h1>
+          <p className="font-ui-oblique mt-2 max-w-xs text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-300">
+            {t.login.nafathCannotProceedDesc}
+          </p>
+        </div>
+
+        <div className="space-y-3 pt-6">
+          <button
+            type="button"
+            onClick={enterCredentialsForm}
+            className="font-ui-oblique flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[#00653B] text-[15px] font-bold text-white shadow-sm transition hover:bg-[#005230] dark:bg-[#B3E2CA] dark:text-[#003820] dark:hover:bg-[#9FD8BC]"
+          >
+            {t.login.gatewayLoginBtn}
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("gateway")}
+            className="font-ui-oblique flex h-[50px] w-full items-center justify-center rounded-[14px] border border-[#00653B] bg-transparent text-[15px] font-semibold text-[#00653B] transition hover:bg-[#00653B]/10 dark:border-[#B3E2CA] dark:text-[#B3E2CA] dark:hover:bg-white/5"
+          >
+            {t.login.nafathTryAgain}
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   /* Video 00:02–00:03 Pre-Login Entry Gateway */
   if (!challenge && view === "gateway") {
     return (
@@ -504,7 +562,7 @@ export default function LoginPage() {
           <div className="relative z-10 mt-6 space-y-3">
             <button
               type="button"
-              onClick={() => setInfo(t.login.gatewaySsoHint)}
+              onClick={enterNafathFlow}
               className="font-ui-oblique flex h-[50px] w-full items-center justify-center gap-3 rounded-[14px] bg-[#313335] text-[14.5px] font-semibold text-white transition hover:bg-[#3A3D3F]"
             >
               <NafathWordmarkIcon className="h-[22px] w-auto shrink-0" />
