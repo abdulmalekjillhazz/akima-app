@@ -13,6 +13,7 @@ import {
 import { BrandSealWatermark } from "@/components/BrandMark";
 import { SolidInfoBadge } from "@/components/PortalIcons";
 import {
+  fetchCurrentUser,
   fetchMyAssets,
   type AeroUser,
   type UserAssetItem,
@@ -21,9 +22,11 @@ import {
   AUTH_CHANGE_EVENT,
   getAuthToken,
   getStoredUser,
+  updateStoredUser,
 } from "@/lib/storage";
 import { useLang } from "@/components/LanguageContext";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
+import { ResidentIdCard } from "@/components/ResidentIdCard";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
 import { isDocumentExpired } from "@/lib/dateUtils";
 
@@ -35,6 +38,7 @@ export default function HomePage() {
   const [assetsError, setAssetsError] = useState<string | null>(null);
   const [assetsLoading, setAssetsLoading] = useState(true);
   const [showUpdateNotice, setShowUpdateNotice] = useState(true);
+  const [showSurveyCard, setShowSurveyCard] = useState(true);
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [surveyRating, setSurveyRating] = useState(5);
   const [surveyNotes, setSurveyNotes] = useState("");
@@ -62,10 +66,17 @@ export default function HomePage() {
       }
 
       setAssetsLoading(true);
-      fetchMyAssets(nextToken)
-        .then((response) => {
+      Promise.all([
+        fetchMyAssets(nextToken),
+        fetchCurrentUser(nextToken).catch(() => null),
+      ])
+        .then(([response, meRes]) => {
           if (active && currentRequest === requestNumber) {
             setAssets(response.items);
+            if (meRes?.user) {
+              setUser(meRes.user);
+              updateStoredUser(meRes.user);
+            }
           }
         })
         .catch((err: unknown) => {
@@ -196,25 +207,35 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Take a Quick Survey banner matching exact video color (#045735) */}
-        {!surveyDone ? (
-          <div className="rounded-2xl bg-[#045735] p-4 text-white shadow-sm">
+        {/* Take a Quick Survey banner */}
+        {showSurveyCard && !surveyDone ? (
+          <div className="rounded-2xl bg-[#D3EDE0] p-4 text-[#0B3B24] shadow-sm dark:bg-[#045735] dark:text-white">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#B3E2CA] text-[#00653B]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#00653B]/10 text-[#00653B] dark:bg-[#B3E2CA] dark:text-[#00653B]">
                 <MessageSquareText className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h2 className="font-ui-oblique text-[15px] font-bold text-white">
-                  Take a Quick Survey
-                </h2>
-                <p className="font-ui-oblique mt-1 text-[13px] leading-relaxed text-emerald-50/90">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-ui-oblique text-[15px] font-bold">
+                    Take a Quick Survey
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowSurveyCard(false)}
+                    aria-label="Dismiss survey"
+                    className="rounded-full p-1 text-slate-500 hover:bg-black/5 dark:text-emerald-100/80 dark:hover:bg-white/10"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <p className="font-ui-oblique mt-1 text-[13px] leading-relaxed text-[#145334] dark:text-emerald-50/90">
                   Share your experience with {t.brandName} to help us improve.
                 </p>
                 <div className="mt-3 flex justify-end">
                   <button
                     type="button"
                     onClick={() => setSurveyOpen(true)}
-                    className="font-ui-oblique text-[13.5px] font-semibold text-[#B3E2CA] transition hover:text-white"
+                    className="font-ui-oblique text-[13.5px] font-semibold text-[#00653B] transition hover:underline dark:text-[#B3E2CA] dark:hover:text-white"
                   >
                     Start Survey
                   </button>
@@ -222,14 +243,14 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-        ) : (
+        ) : surveyDone ? (
           <div className="flex items-center justify-between rounded-2xl bg-[#045735] px-4 py-3 text-xs font-semibold text-[#B3E2CA] shadow-sm">
             <span className="inline-flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4" />
               Thank you for submitting your experience survey!
             </span>
           </div>
-        )}
+        ) : null}
 
         {assetsError && (
           <div
@@ -257,52 +278,80 @@ export default function HomePage() {
             </p>
           </div>
         ) : (
-        <div className="grid grid-cols-2 gap-3.5">
+        <div className="space-y-3.5">
           {documentCards.map((card) => {
-            const cardFace = (
-              <>
-                <div
-                  className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br ${
-                    card.kind === "id-card"
-                      ? "from-[#8F9296] via-[#66696D] to-[#393C40]"
-                      : "from-[#009DB2] via-[#007484] to-[#004A56]"
-                  }`}
-                >
-                  <BrandSealWatermark className="pointer-events-none absolute -bottom-7 -end-4 h-28 w-28 brightness-0 invert opacity-75" />
+            const cardVisual =
+              card.kind === "id-card" && !card.asset && user && token ? (
+                <div className="relative overflow-hidden rounded-[16px] shadow-[0_4px_16px_rgba(0,0,0,0.22)]">
+                  <ResidentIdCard
+                    user={user}
+                    token={token}
+                    photoAsset={profilePhoto}
+                    qrContent={
+                      user.passCode ? `ABSHER:PASS:${user.passCode}` : `ABSHER:ID:${user.userId}`
+                    }
+                    className="rounded-none shadow-none"
+                  />
+                  {card.expired && (
+                    <span className="font-ui-oblique absolute bottom-3 start-3 z-20 rounded-full bg-[#9F1D2B] px-3 py-0.5 text-[11px] font-semibold text-white shadow">
+                      Expired
+                    </span>
+                  )}
                 </div>
-                <span className="font-ui-oblique absolute inset-x-0 top-0 whitespace-nowrap px-3.5 pt-3 text-[13px] font-semibold text-white">
-                  {card.title}
-                </span>
-                {card.expired && (
-                  <span className="font-ui-oblique absolute bottom-3 start-3 rounded-full bg-[#9F1D2B] px-3 py-0.5 text-[11px] font-semibold text-white shadow">
-                    Expired
+              ) : card.asset && token ? (
+                <div className="relative aspect-[1.586/1] overflow-hidden rounded-[16px] bg-white shadow-[0_4px_16px_rgba(0,0,0,0.22)] dark:bg-[#313235]">
+                  <ProtectedAssetImage
+                    token={token}
+                    assetId={card.asset.id}
+                    revision={card.asset.updatedAt}
+                    alt={card.title}
+                    unavailableText={t.profile.imageUnavailable}
+                    className="h-full w-full object-cover"
+                  />
+                  {card.expired && (
+                    <span className="font-ui-oblique absolute bottom-3 start-3 rounded-full bg-[#9F1D2B] px-3 py-0.5 text-[11px] font-semibold text-white shadow">
+                      Expired
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="relative aspect-[1.586/1] overflow-hidden rounded-[16px] bg-[#3B3E42] shadow-[0_4px_14px_rgba(0,0,0,0.22)]">
+                  <div
+                    className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br ${
+                      card.kind === "id-card"
+                        ? "from-[#8F9296] via-[#66696D] to-[#393C40]"
+                        : "from-[#009DB2] via-[#007484] to-[#004A56]"
+                    }`}
+                  >
+                    <BrandSealWatermark className="pointer-events-none absolute -bottom-7 -end-4 h-36 w-36 brightness-0 invert opacity-75" />
+                  </div>
+                  <span className="font-ui-oblique absolute inset-x-0 top-0 whitespace-nowrap px-4 pt-3.5 text-[15px] font-semibold text-white">
+                    {card.title}
                   </span>
-                )}
-              </>
-            );
+                  {card.expired && (
+                    <span className="font-ui-oblique absolute bottom-3 start-3 rounded-full bg-[#9F1D2B] px-3 py-0.5 text-[11px] font-semibold text-white shadow">
+                      Expired
+                    </span>
+                  )}
+                </div>
+              );
 
-            return card.expired || (card.asset && token) ? (
+            return card.expired ? (
               <button
                 key={card.kind}
                 type="button"
-                onClick={() => {
-                  if (card.expired) {
-                    setExpiredDialogOpen(true);
-                  } else if (card.asset) {
-                    setViewerCard({ title: card.title, asset: card.asset });
-                  }
-                }}
-                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] text-start shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition hover:ring-2 hover:ring-[#B3E2CA]/40"
+                onClick={() => setExpiredDialogOpen(true)}
+                className="block w-full text-start transition hover:opacity-95"
               >
-                {cardFace}
+                {cardVisual}
               </button>
             ) : (
               <Link
                 key={card.kind}
                 href="/pass"
-                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
+                className="block w-full transition hover:opacity-95"
               >
-                {cardFace}
+                {cardVisual}
               </Link>
             );
           })}
