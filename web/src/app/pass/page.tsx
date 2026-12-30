@@ -403,7 +403,7 @@ export default function PassPage() {
           <div className="flex flex-1 items-center justify-center overflow-hidden">
             {viewerSlide === "card" ? (
               <div className="flex w-full items-center justify-center">
-                <div className="w-[min(74vh,480px)] shrink-0 rotate-90 sm:w-full sm:max-w-[480px] sm:rotate-0">
+                <div className="w-full max-w-[480px]">
                   {viewerDoc.asset ? (
                     <div className="overflow-hidden rounded-[20px] bg-white shadow-2xl">
                       <ProtectedAssetImage
@@ -421,10 +421,8 @@ export default function PassPage() {
                 </div>
               </div>
             ) : (
-              <div className="flex h-[min(72vh,460px)] w-full max-w-[330px] flex-col items-center justify-center gap-6 rounded-[24px] bg-[#313235] px-6 py-10 shadow-2xl">
-                <div className="rotate-90 sm:rotate-0">
-                  <QrPreview value={qrContent} size={230} showBrandCenter />
-                </div>
+              <div className="flex w-full max-w-[330px] flex-col items-center justify-center gap-6 rounded-[24px] bg-[#313235] px-6 py-10 shadow-2xl">
+                <QrPreview value={qrContent} size={230} showBrandCenter />
                 <div className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-white/80" />
                   <span className="h-2 w-2 rounded-full bg-white/30" />
