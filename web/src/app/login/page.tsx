@@ -127,6 +127,8 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [captchaCode, setCaptchaCode] = useState("1506");
   const [captchaInput, setCaptchaInput] = useState("");
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [showCaptcha, setShowCaptcha] = useState(false);
   const [otp, setOtp] = useState("");
   const [challenge, setChallenge] = useState<OtpChallengeResponse | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(300);
@@ -197,7 +199,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     setInfo(null);
-    if (captchaInput.trim() !== captchaCode) {
+    if (showCaptcha && captchaInput.trim() !== captchaCode) {
       setError("Security verification code does not match. Please try again.");
       setCaptchaCode(generateVisualCode());
       setCaptchaInput("");
@@ -206,6 +208,9 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const res = await loginUser({ identifier, password });
+      setFailedAttempts(0);
+      setShowCaptcha(false);
+      setCaptchaInput("");
       if (!res.requiresOtp) {
         saveAuthSession(res.token, res.user, rememberMe);
         router.push(res.user.role === "admin" ? "/admin" : "/");
@@ -219,6 +224,13 @@ export default function LoginPage() {
         setInfo(res.message);
       }, 380);
     } catch (err) {
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      if (nextAttempts >= 2) {
+        setShowCaptcha(true);
+        setCaptchaCode(generateVisualCode());
+        setCaptchaInput("");
+      }
       setError(err instanceof Error ? err.message : "Authentication failed.");
     } finally {
       setLoading(false);
@@ -846,75 +858,77 @@ export default function LoginPage() {
               <span>{t.login.biometricHint}</span>
             </p>
 
-            {/* Crossed-line 4-digit visual verification box matching 03_login_screen.png */}
-            <div className="rounded-[16px] bg-[#E5EAE8] p-3.5 dark:bg-[#5A5D60]">
-              <div className="flex items-center gap-3">
-                <svg
-                  viewBox="0 0 220 56"
-                  aria-label="Visual verification number"
-                  className="h-16 flex-1 select-none rounded-[4px] bg-white"
-                >
-                  <rect width="220" height="56" fill="#FFFFFF" />
-                  <circle cx="24" cy="14" r="1.4" fill="#CBD5E1" />
-                  <circle cx="58" cy="42" r="1.2" fill="#94A3B8" />
-                  <circle cx="96" cy="11" r="1.5" fill="#CBD5E1" />
-                  <circle cx="144" cy="44" r="1.3" fill="#94A3B8" />
-                  <circle cx="182" cy="18" r="1.4" fill="#CBD5E1" />
-                  <circle cx="204" cy="39" r="1.2" fill="#94A3B8" />
-                  <g fill="#1E3AF2" fontFamily="monospace" fontSize="34" fontWeight="800">
-                    <text x="34" y="40" transform="rotate(-10 42 32)">{captchaCode[0]}</text>
-                    <text x="78" y="38" transform="rotate(8 88 30)">{captchaCode[1]}</text>
-                    <text x="122" y="41" transform="rotate(-7 132 32)">{captchaCode[2]}</text>
-                    <text x="164" y="38" transform="rotate(11 174 30)">{captchaCode[3]}</text>
-                  </g>
-                  <path
-                    d="M12 31 C 52 14, 92 44, 134 24 S 184 39, 208 22"
-                    fill="none"
-                    stroke="#111827"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
+            {/* Crossed-line 4-digit visual verification box — shown only after repeated failed logins */}
+            {showCaptcha && (
+              <div className="rounded-[16px] bg-[#E5EAE8] p-3.5 dark:bg-[#5A5D60]">
+                <div className="flex items-center gap-3">
+                  <svg
+                    viewBox="0 0 220 56"
+                    aria-label="Visual verification number"
+                    className="h-16 flex-1 select-none rounded-[4px] bg-white"
+                  >
+                    <rect width="220" height="56" fill="#FFFFFF" />
+                    <circle cx="24" cy="14" r="1.4" fill="#CBD5E1" />
+                    <circle cx="58" cy="42" r="1.2" fill="#94A3B8" />
+                    <circle cx="96" cy="11" r="1.5" fill="#CBD5E1" />
+                    <circle cx="144" cy="44" r="1.3" fill="#94A3B8" />
+                    <circle cx="182" cy="18" r="1.4" fill="#CBD5E1" />
+                    <circle cx="204" cy="39" r="1.2" fill="#94A3B8" />
+                    <g fill="#1E3AF2" fontFamily="monospace" fontSize="34" fontWeight="800">
+                      <text x="34" y="40" transform="rotate(-10 42 32)">{captchaCode[0]}</text>
+                      <text x="78" y="38" transform="rotate(8 88 30)">{captchaCode[1]}</text>
+                      <text x="122" y="41" transform="rotate(-7 132 32)">{captchaCode[2]}</text>
+                      <text x="164" y="38" transform="rotate(11 174 30)">{captchaCode[3]}</text>
+                    </g>
+                    <path
+                      d="M12 31 C 52 14, 92 44, 134 24 S 184 39, 208 22"
+                      fill="none"
+                      stroke="#111827"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M16 20 C 66 42, 118 14, 202 36"
+                      fill="none"
+                      stroke="#64748B"
+                      strokeWidth="1.4"
+                      strokeDasharray="6 4"
+                    />
+                  </svg>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaptchaCode(generateVisualCode());
+                      setCaptchaInput("");
+                    }}
+                    aria-label="Refresh verification code"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#00995D] transition hover:bg-black/5 dark:text-[#00A86B] dark:hover:bg-white/10"
+                  >
+                    <RefreshCw className="h-5 w-5 stroke-[2.2]" />
+                  </button>
+                </div>
+                <div className="mt-3 rounded-[12px] bg-white px-4 py-2.5 dark:bg-[#2E3032]">
+                  <label
+                    htmlFor="login-captcha"
+                    className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-slate-300"
+                  >
+                    {t.login.captchaLabel}
+                  </label>
+                  <input
+                    id="login-captcha"
+                    type="text"
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={4}
+                    required
+                    value={captchaInput}
+                    onChange={(e) => setCaptchaInput(e.target.value.replace(/\D/g, ""))}
+                    placeholder={t.login.captchaPlaceholder}
+                    className="font-ui-oblique mt-1 w-full bg-transparent text-[14.5px] tracking-widest outline-none placeholder:tracking-normal placeholder:text-slate-400 focus:ring-0 dark:placeholder:text-slate-300"
                   />
-                  <path
-                    d="M16 20 C 66 42, 118 14, 202 36"
-                    fill="none"
-                    stroke="#64748B"
-                    strokeWidth="1.4"
-                    strokeDasharray="6 4"
-                  />
-                </svg>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCaptchaCode(generateVisualCode());
-                    setCaptchaInput("");
-                  }}
-                  aria-label="Refresh verification code"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#00995D] transition hover:bg-black/5 dark:text-[#00A86B] dark:hover:bg-white/10"
-                >
-                  <RefreshCw className="h-5 w-5 stroke-[2.2]" />
-                </button>
+                </div>
               </div>
-              <div className="mt-3 rounded-[12px] bg-white px-4 py-2.5 dark:bg-[#2E3032]">
-                <label
-                  htmlFor="login-captcha"
-                  className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-slate-300"
-                >
-                  {t.login.captchaLabel}
-                </label>
-                <input
-                  id="login-captcha"
-                  type="text"
-                  dir="ltr"
-                  inputMode="numeric"
-                  maxLength={4}
-                  required
-                  value={captchaInput}
-                  onChange={(e) => setCaptchaInput(e.target.value.replace(/\D/g, ""))}
-                  placeholder={t.login.captchaPlaceholder}
-                  className="font-ui-oblique mt-1 w-full bg-transparent text-[14.5px] tracking-widest outline-none placeholder:tracking-normal placeholder:text-slate-400 focus:ring-0 dark:placeholder:text-slate-300"
-                />
-              </div>
-            </div>
+            )}
           </div>
 
           {info && !error && (
@@ -934,7 +948,7 @@ export default function LoginPage() {
               type="submit"
               disabled={loading}
               className={`font-ui-oblique flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] text-[15px] font-bold shadow-sm transition disabled:opacity-60 ${
-                identifier.trim() && password.length >= 6 && captchaInput.length === 4
+                identifier.trim() && password.length >= 6 && (!showCaptcha || captchaInput.length === 4)
                   ? "bg-[#00653B] text-white hover:bg-[#005230] dark:bg-[#B3E2CA] dark:text-[#003820] dark:hover:bg-[#9FD8BC]"
                   : "bg-[#9AB3A4] text-[#1A241E] dark:bg-[#6E8677] dark:text-[#1A241E]"
               }`}
