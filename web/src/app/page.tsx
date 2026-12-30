@@ -277,7 +277,7 @@ export default function HomePage() {
               No Digital Documents
             </p>
           </div>
-        ) : (
+        ) : documentCards.length === 1 ? (
         <div className="space-y-3.5">
           {documentCards.map((card) => {
             const cardVisual =
@@ -352,6 +352,51 @@ export default function HomePage() {
                 className="block w-full transition hover:opacity-95"
               >
                 {cardVisual}
+              </Link>
+            );
+          })}
+        </div>
+        ) : (
+        <div className="grid grid-cols-2 gap-3.5">
+          {documentCards.map((card) => {
+            const tileFace = (
+              <>
+                <div
+                  className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br ${
+                    card.kind === "id-card"
+                      ? "from-[#8F9296] via-[#66696D] to-[#393C40]"
+                      : "from-[#009DB2] via-[#007484] to-[#004A56]"
+                  }`}
+                >
+                  <BrandSealWatermark className="pointer-events-none absolute -bottom-7 -end-4 h-28 w-28 brightness-0 invert opacity-75" />
+                </div>
+                <span className="font-ui-oblique absolute inset-x-0 top-0 whitespace-nowrap px-3.5 pt-3 text-[13px] font-semibold text-white">
+                  {card.title}
+                </span>
+                {card.expired && (
+                  <span className="font-ui-oblique absolute bottom-3 start-3 rounded-full bg-[#9F1D2B] px-3 py-0.5 text-[11px] font-semibold text-white shadow">
+                    Expired
+                  </span>
+                )}
+              </>
+            );
+
+            return card.expired ? (
+              <button
+                key={card.kind}
+                type="button"
+                onClick={() => setExpiredDialogOpen(true)}
+                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] text-start shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition hover:ring-2 hover:ring-[#B3E2CA]/40"
+              >
+                {tileFace}
+              </button>
+            ) : (
+              <Link
+                key={card.kind}
+                href="/pass"
+                className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition hover:ring-2 hover:ring-[#B3E2CA]/40"
+              >
+                {tileFace}
               </Link>
             );
           })}
