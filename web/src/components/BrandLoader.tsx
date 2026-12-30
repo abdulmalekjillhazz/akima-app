@@ -1,5 +1,54 @@
 import React from "react";
-import { BrandMarkIcon } from "./BrandMark";
+
+function absherBarPath(x: number, y: number, w: number, h: number, r = 13): string {
+  return `M ${x + r},${y} H ${x + w} V ${y + h - r} Q ${x + w},${y + h} ${x + w - r},${y + h} H ${x} V ${y + r} Q ${x},${y} ${x + r},${y} Z`;
+}
+
+function AnimatedAbsherMark({ className = "h-16 w-auto" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 -28 396 660"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* Column 1: Leftmost tall bar */}
+      <g className="absher-bar-col" style={{ animationDelay: "0ms" }}>
+        <path d={absherBarPath(1, 186, 46, 418)} />
+      </g>
+
+      {/* Column 2: Dot + bar */}
+      <g className="absher-bar-col" style={{ animationDelay: "100ms" }}>
+        <circle cx="93" cy="139" r="23" />
+        <path d={absherBarPath(70, 186, 46, 325)} />
+      </g>
+
+      {/* Column 3: Dot + bar */}
+      <g className="absher-bar-col" style={{ animationDelay: "200ms" }}>
+        <circle cx="162.5" cy="139" r="23" />
+        <path d={absherBarPath(140, 186, 46, 325)} />
+      </g>
+
+      {/* Column 4: Dot + bar */}
+      <g className="absher-bar-col" style={{ animationDelay: "300ms" }}>
+        <circle cx="232.5" cy="139" r="23" />
+        <path d={absherBarPath(210, 186, 46, 325)} />
+      </g>
+
+      {/* Column 5: Taller bar + bottom dot */}
+      <g className="absher-bar-col" style={{ animationDelay: "400ms" }}>
+        <path d={absherBarPath(279, 116, 46, 395)} />
+        <circle cx="302" cy="557.5" r="23" />
+      </g>
+
+      {/* Column 6: Curved top cap + tallest bar */}
+      <g className="absher-bar-col" style={{ animationDelay: "500ms" }}>
+        <path d="M 349,46 V 32 Q 349,6 395,6 V 46 Z" />
+        <path d={absherBarPath(349, 70, 46, 441)} />
+      </g>
+    </svg>
+  );
+}
 
 export function BrandLoader({
   label = "Loading Information",
@@ -20,12 +69,8 @@ export function BrandLoader({
       }
     >
       <div className="flex flex-col items-center gap-3.5">
-        <BrandMarkIcon
-          className={
-            footerBrand && fullScreen
-              ? "h-20 w-auto"
-              : "h-14 w-12 animate-pulse"
-          }
+        <AnimatedAbsherMark
+          className={footerBrand && fullScreen ? "h-24 w-auto" : "h-16 w-auto"}
         />
         {label ? (
           <span className="font-ui-oblique text-[13px] font-medium tracking-wide text-slate-600 dark:text-slate-200">

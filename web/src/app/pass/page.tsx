@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   CreditCard,
   FileText,
-  Loader2,
   LogIn,
   QrCode,
   RefreshCw,
@@ -28,6 +27,7 @@ import { isDocumentExpired } from "@/lib/dateUtils";
 import { QrPreview } from "@/components/QrPreview";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
 import { ResidentIdCard } from "@/components/ResidentIdCard";
+import { BrandLoader } from "@/components/BrandLoader";
 import { BrandMarkIcon, BrandSealWatermark } from "@/components/BrandMark";
 import { useLang } from "@/components/LanguageContext";
 
@@ -141,11 +141,7 @@ export default function PassPage() {
   }, [assets, loading, pass, t.home.drivingLicense, t.home.idCard, token, user]);
 
   if (loading) {
-    return (
-      <div className="flex min-h-[45vh] items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#00653B] dark:text-[#B3E2CA]" />
-      </div>
-    );
+    return <BrandLoader label={t.login.loadingInfo} />;
   }
 
   if (!pass || !token) {

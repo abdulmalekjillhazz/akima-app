@@ -143,3 +143,24 @@ body {
   background-repeat: no-repeat;
   background-position: top left;
 }
+
+@keyframes absherBarWave {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.38;
+  }
+  35% {
+    transform: translateY(-24px);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(10px);
+    opacity: 0.8;
+  }
+}
+
+.absher-bar-col {
+  animation: absherBarWave 1.15s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform, opacity;
+}
