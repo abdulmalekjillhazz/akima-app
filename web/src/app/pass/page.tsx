@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CreditCard,
@@ -33,6 +34,7 @@ import { useLang } from "@/components/LanguageContext";
 type DocKind = "id-card" | "driving-license";
 
 export default function PassPage() {
+  const router = useRouter();
   const { t, isRtl } = useLang();
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AeroUser | null>(null);
@@ -50,7 +52,9 @@ export default function PassPage() {
     asset?: UserAssetItem;
   } | null>(null);
   const [viewerSlide, setViewerSlide] = useState<"card" | "qr">("card");
+  const [autoOpenedFromNav, setAutoOpenedFromNav] = useState(false);
   const [expiredDialogOpen, setExpiredDialogOpen] = useState(false);
+  const hasAutoOpenedRef = useRef(false);
 
   const loadDocuments = useCallback(async (isRefresh = false) => {
     const authToken = getAuthToken();
@@ -101,6 +105,40 @@ export default function PassPage() {
   useEffect(() => {
     void loadDocuments(false);
   }, [loadDocuments]);
+
+  useEffect(() => {
+    if (loading || !pass || !token || !user || hasAutoOpenedRef.current) return;
+    const idAsset = assets.find((a) => a.kind === "id-card");
+    const licAsset = assets.find((a) => a.kind === "driving-license");
+    const idExp = isDocumentExpired(user.details?.idExpiry);
+    const licExp = isDocumentExpired(user.details?.licenseExpiry);
+    const hasId = Boolean(
+      idAsset || user.details?.idIssueDate?.trim() || user.details?.idExpiry?.trim(),
+    );
+    const hasLic = Boolean(
+      licAsset ||
+        user.details?.licenseType?.trim() ||
+        user.details?.licenseIssueDate?.trim() ||
+        user.details?.licenseExpiry?.trim(),
+    );
+    const validOptions: { kind: DocKind; title: string; asset?: UserAssetItem }[] = [
+      ...(hasId && !idExp ? [{ kind: "id-card" as const, title: t.home.idCard, asset: idAsset }] : []),
+      ...(hasLic && !licExp
+        ? [{ kind: "driving-license" as const, title: t.home.drivingLicense, asset: licAsset }]
+        : []),
+    ];
+    if (validOptions.length === 0) return;
+
+    hasAutoOpenedRef.current = true;
+    const requestedKind =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("doc")
+        : null;
+    const matched = validOptions.find((d) => d.kind === requestedKind) || validOptions[0];
+    setViewerDoc(matched);
+    setViewerSlide("card");
+    setAutoOpenedFromNav(true);
+  }, [assets, loading, pass, t.home.drivingLicense, t.home.idCard, token, user]);
 
   if (loading) {
     return (
@@ -319,24 +357,44 @@ export default function PassPage() {
           aria-modal="true"
           className="fixed inset-0 z-50 flex flex-col justify-between bg-[#252729] p-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="font-ui-oblique text-sm font-semibold text-slate-300">
               {viewerDoc.title}
             </span>
-            <button
-              type="button"
-              onClick={() => setViewerDoc(null)}
-              aria-label="Close"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white/10"
-            >
-              <X className="h-6 w-6" />
-            </button>
+            <div className="flex items-center gap-2">
+              {docSections.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoOpenedFromNav(false);
+                    setViewerDoc(null);
+                  }}
+                  className="font-ui-oblique rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/20"
+                >
+                  All Cards
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (autoOpenedFromNav) {
+                    router.push("/");
+                  } else {
+                    setViewerDoc(null);
+                  }
+                }}
+                aria-label="Close"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white/10"
+              >
+                <X className="h-6 w-6" />
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-1 items-center justify-center overflow-hidden">
             {viewerSlide === "card" ? (
-              <div className="flex w-full max-w-[360px] items-center justify-center">
-                <div className="w-[min(78vh,480px)] -rotate-90 sm:rotate-0">
+              <div className="flex w-full items-center justify-center">
+                <div className="w-[min(74vh,480px)] shrink-0 -rotate-90 sm:w-full sm:max-w-[480px] sm:rotate-0">
                   {viewerDoc.asset ? (
                     <div className="overflow-hidden rounded-[20px] bg-white shadow-2xl">
                       <ProtectedAssetImage
@@ -368,31 +426,60 @@ export default function PassPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => setViewerSlide("card")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
-                viewerSlide === "card"
-                  ? "bg-[#B3E2CA] text-[#003820]"
-                  : "bg-white/10 text-white hover:bg-white/20"
-              }`}
-            >
-              <CreditCard className="h-3.5 w-3.5" />
-              {t.pass.frontSide}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewerSlide("qr")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
-                viewerSlide === "qr"
-                  ? "bg-[#B3E2CA] text-[#003820]"
-                  : "bg-white/10 text-white hover:bg-white/20"
-              }`}
-            >
-              <QrCode className="h-3.5 w-3.5" />
-              QR Code
-            </button>
+          <div className="space-y-2.5">
+            {docSections.filter((d) => !d.expired).length > 1 && (
+              <div className="flex items-center justify-center gap-2">
+                {docSections
+                  .filter((d) => !d.expired)
+                  .map((docOption) => (
+                    <button
+                      key={docOption.kind}
+                      type="button"
+                      onClick={() => {
+                        setViewerDoc({
+                          kind: docOption.kind,
+                          title: docOption.title,
+                          asset: docOption.asset,
+                        });
+                        setViewerSlide("card");
+                      }}
+                      className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                        viewerDoc.kind === docOption.kind
+                          ? "bg-white text-[#191919]"
+                          : "bg-white/10 text-slate-300 hover:bg-white/20"
+                      }`}
+                    >
+                      {docOption.title}
+                    </button>
+                  ))}
+              </div>
+            )}
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setViewerSlide("card")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  viewerSlide === "card"
+                    ? "bg-[#B3E2CA] text-[#003820]"
+                    : "bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                <CreditCard className="h-3.5 w-3.5" />
+                {t.pass.frontSide}
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewerSlide("qr")}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  viewerSlide === "qr"
+                    ? "bg-[#B3E2CA] text-[#003820]"
+                    : "bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                QR Code
+              </button>
+            </div>
           </div>
         </div>
       )}

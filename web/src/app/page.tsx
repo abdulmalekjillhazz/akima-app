@@ -393,7 +393,7 @@ export default function HomePage() {
             ) : (
               <Link
                 key={card.kind}
-                href="/pass"
+                href={`/pass?doc=${card.kind}`}
                 className="relative aspect-[1.45/1] overflow-hidden rounded-[16px] bg-[#3B3E42] shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition hover:ring-2 hover:ring-[#B3E2CA]/40"
               >
                 {tileFace}
