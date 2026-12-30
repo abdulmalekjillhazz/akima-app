@@ -29,6 +29,7 @@ import {
   type OtpChallengeResponse,
 } from "@/lib/api";
 import { saveAuthSession } from "@/lib/storage";
+import { triggerOtpLocalNotification } from "@/lib/native";
 import { useLang } from "@/components/LanguageContext";
 
 function generateVisualCode(): string {
@@ -130,6 +131,7 @@ export default function LoginPage() {
   const [challenge, setChallenge] = useState<OtpChallengeResponse | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [smsConsentOpen, setSmsConsentOpen] = useState(false);
+  const [smsBannerVisible, setSmsBannerVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -151,13 +153,21 @@ export default function LoginPage() {
   useEffect(() => {
     if (!challenge) {
       setSmsConsentOpen(false);
+      setSmsBannerVisible(false);
       return;
     }
     setSecondsLeft(challenge.expiresInSeconds || 300);
     if (!challenge.devOtp) {
       setSmsConsentOpen(false);
+      setSmsBannerVisible(false);
       return;
     }
+    setSmsBannerVisible(true);
+    void triggerOtpLocalNotification({
+      code: challenge.devOtp,
+      maskedPhone: challenge.maskedPhone || "+966 5* *** *482",
+      referenceId: challenge.referenceId,
+    });
     const popupTimer = setTimeout(() => {
       setSmsConsentOpen(true);
     }, 650);
@@ -276,6 +286,7 @@ export default function LoginPage() {
     if (!challenge?.devOtp) return;
     const code = challenge.devOtp.slice(0, 6);
     setSmsConsentOpen(false);
+    setSmsBannerVisible(false);
     setOtp(code);
     setTimeout(() => {
       void submitOtpCode(code);
@@ -1040,6 +1051,38 @@ export default function LoginPage() {
             </div>
           </form>
         </section>
+      )}
+
+      {smsBannerVisible && challenge?.devOtp && (
+        <div className="fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.6rem)] z-50 mx-auto w-[calc(100%-1.5rem)] max-w-md rounded-2xl border border-[#00653B]/30 bg-white/95 p-3.5 text-slate-900 shadow-2xl backdrop-blur-md dark:border-[#B3E2CA]/25 dark:bg-[#242628]/95 dark:text-white">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#00653B] text-white dark:bg-[#B3E2CA] dark:text-[#003820]">
+              <MessageSquareText className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-300">
+                <span dir="ltr">
+                  Messages • {challenge.maskedPhone || "+966 5* *** *482"}
+                </span>
+                <span>now</span>
+              </div>
+              <p className="mt-0.5 text-xs leading-snug">
+                Verification code:{" "}
+                <span dir="ltr" className="font-mono font-bold tracking-wider text-[#00653B] dark:text-[#B3E2CA]">
+                  {challenge.devOtp}
+                </span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSmsBannerVisible(false)}
+              aria-label="Dismiss notification"
+              className="rounded-full p-1 text-slate-400 hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
       )}
 
       {smsConsentOpen && challenge?.devOtp && (

@@ -25,7 +25,25 @@ function maskEmail(email: string): string {
   return `${visible}${"*".repeat(Math.max(2, local.length - 2))}@${domain}`;
 }
 
+function formatMaskedPhone(rawPhone: string): string {
+  const cleaned = rawPhone.replace(/\s+/g, "").trim();
+  const digits = cleaned.replace(/[^\d+]/g, "");
+  if (digits.length < 6) return rawPhone.trim();
+  const tail = digits.slice(-3);
+  if (digits.startsWith("+") && digits.length >= 9) {
+    // e.g. +966541234892 -> +966 54 *** *892
+    const cc = digits.slice(0, 4);
+    const prefix = digits.slice(4, 6);
+    return `${cc} ${prefix} *** *${tail}`;
+  }
+  const head = digits.slice(0, 3);
+  return `${head} *** *${tail}`;
+}
+
 function getMaskedPhoneForUser(user: IUser): string {
+  if (user.phoneNumber && user.phoneNumber.trim()) {
+    return formatMaskedPhone(user.phoneNumber);
+  }
   const seed = crypto
     .createHash("sha256")
     .update(String(user._id || user.userId || user.email || "0"))
@@ -70,6 +88,7 @@ function sanitizeUser(user: IUser) {
     email: user.email || "",
     role: user.role,
     passCode: user.passCode,
+    phoneNumber: user.phoneNumber || "",
     isVerified: user.isVerified,
     isSuspended: Boolean(user.isSuspended),
     biometricEnabled: user.biometricEnabled,
@@ -121,16 +140,14 @@ async function createOtpForUser(user: IUser, purpose: "register" | "login") {
 
   const maskedEmail = user.email ? maskEmail(user.email) : "";
   const maskedPhone = getMaskedPhoneForUser(user);
-  // Only expose devOtp for admin accounts when SMTP email isn't configured;
-  // regular users must obtain their 6-digit OTP from the Admin Panel.
+  // Valid non-suspended users receive OTP via in-app + local notification prompt
+  // matched to the phone number configured in the Admin Panel.
   const exposeDevCode =
-    user.role === "admin" &&
-    channel !== "email" &&
-    process.env.INAPP_OTP_ENABLED !== "false";
+    channel !== "email" && process.env.INAPP_OTP_ENABLED !== "false";
 
   console.log(
     `[otp] Code issued (${channel}) for ${maskedEmail || user.userId || maskedPhone} • Ref=${referenceId}${
-      exposeDevCode ? ` • Code=${otp}` : " • AdminControlled"
+      exposeDevCode ? ` • Code=${otp}` : ""
     }`
   );
 
@@ -141,7 +158,6 @@ async function createOtpForUser(user: IUser, purpose: "register" | "login") {
     maskedPhone,
     deliveryChannel: channel,
     expiresInSeconds: OTP_TTL_SECONDS,
-    adminControlled: user.role !== "admin" && channel !== "email",
     ...(exposeDevCode ? { devOtp: otp } : {}),
   };
 }

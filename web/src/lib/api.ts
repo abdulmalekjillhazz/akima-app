@@ -70,6 +70,7 @@ export interface AeroUser {
   email: string;
   role: "traveler" | "crew" | "admin";
   passCode: string;
+  phoneNumber?: string;
   isVerified: boolean;
   isSuspended?: boolean;
   biometricEnabled: boolean;
@@ -667,6 +668,7 @@ export function adminCreateUser(
     email?: string;
     password: string;
     role: "traveler" | "crew" | "admin";
+    phoneNumber?: string;
     adminOtpCode?: string;
   }
 ): Promise<{ ok: boolean; user: AeroUser }> {
@@ -691,6 +693,7 @@ export function adminUpdateUser(
     isSuspended?: boolean;
     isVerified?: boolean;
     newPassword?: string;
+    phoneNumber?: string;
     adminOtpCode?: string;
     details?: UserProfileDetails;
   }

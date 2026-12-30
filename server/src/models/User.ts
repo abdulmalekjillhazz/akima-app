@@ -46,6 +46,7 @@ export interface IUser extends Document {
   passwordHash: string;
   role: "traveler" | "crew" | "admin";
   passCode: string;
+  phoneNumber?: string;
   isVerified: boolean;
   isSuspended: boolean;
   biometricEnabled: boolean;
@@ -115,6 +116,7 @@ const UserSchema = new Schema<IUser>(
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ["traveler", "crew", "admin"], default: "traveler" },
     passCode: { type: String, required: true, unique: true, trim: true },
+    phoneNumber: { type: String, trim: true, maxlength: 24, default: "" },
     isVerified: { type: Boolean, default: false },
     isSuspended: { type: Boolean, default: false },
     biometricEnabled: { type: Boolean, default: false },

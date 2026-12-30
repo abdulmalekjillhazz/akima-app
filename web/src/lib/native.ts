@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { NativeBiometric } from "@capgo/capacitor-native-biometric";
 
@@ -67,5 +68,48 @@ export async function syncNativeStatusBar(dark: boolean): Promise<void> {
     }
   } catch {
     // Ignore on platforms/OS versions where overlaysWebView handles status bar
+  }
+}
+
+export async function triggerOtpLocalNotification(params: {
+  code: string;
+  maskedPhone: string;
+  referenceId?: string;
+}): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    const perms = await LocalNotifications.checkPermissions();
+    if (perms.display !== "granted") {
+      const requested = await LocalNotifications.requestPermissions();
+      if (requested.display !== "granted") return;
+    }
+
+    if (Capacitor.getPlatform() === "android") {
+      await LocalNotifications.createChannel({
+        id: "otp-sms",
+        name: "Verification Codes",
+        description: "In-app SMS verification notifications",
+        importance: 5,
+        visibility: 1,
+      }).catch(() => undefined);
+    }
+
+    const notifId = Math.floor(1000 + Math.random() * 90000);
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: notifId,
+          channelId: "otp-sms",
+          title: `Messages • ${params.maskedPhone || "+966 5* *** *482"}`,
+          body: `Your Absher verification code is ${params.code}${
+            params.referenceId ? ` (${params.referenceId})` : ""
+          }.`,
+          schedule: { at: new Date(Date.now() + 200) },
+          smallIcon: "ic_launcher",
+        },
+      ],
+    });
+  } catch {
+    // Non-fatal: in-app notification banner & Allow prompt still work seamlessly
   }
 }

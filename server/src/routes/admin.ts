@@ -58,6 +58,7 @@ function sanitizeUser(
     email: user.email || "",
     role: user.role,
     passCode: user.passCode,
+    phoneNumber: user.phoneNumber || "",
     isVerified: user.isVerified,
     isSuspended: Boolean(user.isSuspended),
     biometricEnabled: Boolean(user.biometricEnabled),
@@ -288,6 +289,7 @@ router.post("/users", async (req: Request, res: Response) => {
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
     const role = String(req.body?.role || "traveler") as (typeof VALID_ROLES)[number];
+    const phoneNumber = String(req.body?.phoneNumber || "").trim();
     const adminOtpCode = String(req.body?.adminOtpCode || "").trim();
 
     if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(userId)) {
@@ -311,6 +313,10 @@ router.post("/users", async (req: Request, res: Response) => {
     }
     if (!VALID_ROLES.includes(role)) {
       res.status(400).json({ ok: false, message: "Invalid role specified." });
+      return;
+    }
+    if (phoneNumber && !/^[+\d\s()-]{6,24}$/.test(phoneNumber)) {
+      res.status(400).json({ ok: false, message: "Phone number must be 6-24 valid digits/characters." });
       return;
     }
     if (adminOtpCode && !/^\d{6}$/.test(adminOtpCode)) {
@@ -341,6 +347,7 @@ router.post("/users", async (req: Request, res: Response) => {
       isVerified: true,
       isSuspended: false,
       biometricEnabled: false,
+      ...(phoneNumber ? { phoneNumber } : {}),
       ...(adminOtpCode ? { adminOtpCode } : {}),
     });
 
@@ -447,6 +454,15 @@ router.patch("/users/:id", async (req: Request, res: Response) => {
 
     if (req.body?.isVerified !== undefined) {
       updates.isVerified = Boolean(req.body.isVerified);
+    }
+
+    if (req.body?.phoneNumber !== undefined) {
+      const phone = String(req.body.phoneNumber || "").trim();
+      if (phone && !/^[+\d\s()-]{6,24}$/.test(phone)) {
+        res.status(400).json({ ok: false, message: "Phone number must be 6-24 valid digits/characters." });
+        return;
+      }
+      updates.phoneNumber = phone;
     }
 
     if (req.body?.adminOtpCode !== undefined) {

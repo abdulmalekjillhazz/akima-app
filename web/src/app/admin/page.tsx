@@ -91,6 +91,7 @@ export default function AdminControlPanelPage() {
   const [userId, setUserId] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [createPhoneNumber, setCreatePhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [createOtpCode, setCreateOtpCode] = useState("");
   const [showCreatePassword, setShowCreatePassword] = useState(false);
@@ -103,6 +104,7 @@ export default function AdminControlPanelPage() {
   const [editedUserId, setEditedUserId] = useState("");
   const [editedFullName, setEditedFullName] = useState("");
   const [editedEmail, setEditedEmail] = useState("");
+  const [editedPhoneNumber, setEditedPhoneNumber] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showEditPassword, setShowEditPassword] = useState(false);
   const [editedDetails, setEditedDetails] = useState<UserProfileDetails>({});
@@ -221,6 +223,7 @@ export default function AdminControlPanelPage() {
         email: email.trim() || undefined,
         password,
         role,
+        ...(createPhoneNumber.trim() ? { phoneNumber: createPhoneNumber.trim() } : {}),
         ...(createOtpCode.trim() ? { adminOtpCode: createOtpCode.trim() } : {}),
       });
       setUsers((prev) => [res.user, ...prev]);
@@ -229,6 +232,7 @@ export default function AdminControlPanelPage() {
       setUserId("");
       setFullName("");
       setEmail("");
+      setCreatePhoneNumber("");
       setPassword("");
       setCreateOtpCode("");
       setRole("traveler");
@@ -244,6 +248,7 @@ export default function AdminControlPanelPage() {
     setEditedUserId(target.userId || target.passCode);
     setEditedFullName(target.fullName);
     setEditedEmail(target.email);
+    setEditedPhoneNumber(target.phoneNumber || "");
     setNewPassword("");
     setShowEditPassword(false);
     setEditedDetails(target.details || {});
@@ -265,6 +270,7 @@ export default function AdminControlPanelPage() {
       const res = await adminUpdateUser(token, target.id, {
         userId: editedUserId,
         fullName: editedFullName,
+        phoneNumber: editedPhoneNumber.trim(),
         ...(editedEmail.trim() ? { email: editedEmail.trim() } : {}),
         ...(newPassword.length > 0 ? { newPassword } : {}),
         details: editedDetails,
@@ -715,6 +721,20 @@ export default function AdminControlPanelPage() {
             </div>
 
             <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                OTP Phone Number (Optional)
+              </label>
+              <input
+                type="tel"
+                dir="ltr"
+                value={createPhoneNumber}
+                onChange={(e) => setCreatePhoneNumber(e.target.value)}
+                placeholder="e.g. +966 54 123 4892"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#191919]"
+              />
+            </div>
+
+            <div>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
                   Login OTP Code (Optional 6 digits)
@@ -791,6 +811,7 @@ export default function AdminControlPanelPage() {
                     </div>
                     <p dir="ltr" className="text-xs text-slate-500 dark:text-slate-400">
                       {u.email || t.admin.noEmail}
+                      {u.phoneNumber ? ` • ${u.phoneNumber}` : ""}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="text-[10px] font-medium text-slate-500">
@@ -997,6 +1018,17 @@ export default function AdminControlPanelPage() {
                         value={editedUserId}
                         onChange={(e) => setEditedUserId(e.target.value)}
                         placeholder={t.admin.userIdPlaceholder}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-[#242827]"
+                      />
+                    </label>
+                    <label className="space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <span>OTP Phone Number</span>
+                      <input
+                        type="tel"
+                        dir="ltr"
+                        value={editedPhoneNumber}
+                        onChange={(e) => setEditedPhoneNumber(e.target.value)}
+                        placeholder="e.g. +966 54 123 4892"
                         className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-[#242827]"
                       />
                     </label>
