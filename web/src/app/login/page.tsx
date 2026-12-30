@@ -316,14 +316,14 @@ export default function LoginPage() {
       icon: <User className="h-8 w-8 stroke-[1.5] text-[#00653B] dark:text-[#B3E2CA]" />,
     },
     {
-      title: t.dashboard.catalogueServices.authenticationServices,
-      desc: "Manage service authorizations and secure identity verification.",
-      icon: <ApkAssetIcon name="fingerprint.svg" size={34} className="h-8 w-8" />,
-    },
-    {
       title: t.login.publicTravelVisitorsTitle,
       desc: t.dashboard.services.travel_permit.desc,
       icon: <ApkAssetIcon name="travel.svg" size={34} className="h-8 w-8" />,
+    },
+    {
+      title: t.dashboard.catalogueServices.authenticationServices,
+      desc: "Manage service authorizations and secure identity verification.",
+      icon: <ApkAssetIcon name="fingerprint.svg" size={34} className="h-8 w-8" />,
     },
     {
       title: t.login.publicViewDocumentsTitle,
@@ -628,8 +628,8 @@ export default function LoginPage() {
               </button>
             </div>
 
-            <div className="-mx-5 mt-3.5 grid auto-cols-[43%] grid-flow-col grid-rows-2 gap-3.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {allPublicServices.map((card) => (
+            <div className="mt-3.5 grid grid-cols-2 gap-3.5">
+              {allPublicServices.slice(0, 4).map((card) => (
                 <button
                   key={card.title}
                   type="button"
