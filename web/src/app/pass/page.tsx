@@ -55,6 +55,7 @@ export default function PassPage() {
   const [autoOpenedFromNav, setAutoOpenedFromNav] = useState(false);
   const [expiredDialogOpen, setExpiredDialogOpen] = useState(false);
   const hasAutoOpenedRef = useRef(false);
+  const touchStartYRef = useRef<number | null>(null);
 
   const loadDocuments = useCallback(async (isRefresh = false) => {
     const authToken = getAuthToken();
@@ -351,6 +352,18 @@ export default function PassPage() {
         <div
           role="dialog"
           aria-modal="true"
+          onTouchStart={(e) => {
+            touchStartYRef.current = e.touches[0]?.clientY ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartYRef.current === null) return;
+            const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
+            const deltaY = endY - touchStartYRef.current;
+            touchStartYRef.current = null;
+            if (Math.abs(deltaY) > 45) {
+              setViewerSlide((prev) => (prev === "card" ? "qr" : "card"));
+            }
+          }}
           className="fixed inset-0 z-50 flex flex-col justify-between bg-[#252729] p-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white"
         >
           <div className="flex items-center justify-between gap-2">
@@ -390,7 +403,7 @@ export default function PassPage() {
           <div className="flex flex-1 items-center justify-center overflow-hidden">
             {viewerSlide === "card" ? (
               <div className="flex w-full items-center justify-center">
-                <div className="w-[min(74vh,480px)] shrink-0 -rotate-90 sm:w-full sm:max-w-[480px] sm:rotate-0">
+                <div className="w-[min(74vh,480px)] shrink-0 rotate-90 sm:w-full sm:max-w-[480px] sm:rotate-0">
                   {viewerDoc.asset ? (
                     <div className="overflow-hidden rounded-[20px] bg-white shadow-2xl">
                       <ProtectedAssetImage
@@ -408,15 +421,13 @@ export default function PassPage() {
                 </div>
               </div>
             ) : (
-              <div className="flex w-full max-w-sm flex-col items-center gap-5 rounded-3xl bg-[#313235] px-6 py-10 shadow-2xl">
-                <QrPreview value={qrContent} size={230} showBrandCenter />
-                <div className="text-center">
-                  <div dir="ltr" className="font-mono text-sm font-bold tracking-wider text-white">
-                    {pass.passCode}
-                  </div>
-                  <p className="font-ui-oblique mt-1 text-[11px] text-slate-300">
-                    {t.home.verifyQrHint}
-                  </p>
+              <div className="flex h-[min(72vh,460px)] w-full max-w-[330px] flex-col items-center justify-center gap-6 rounded-[24px] bg-[#313235] px-6 py-10 shadow-2xl">
+                <div className="rotate-90 sm:rotate-0">
+                  <QrPreview value={qrContent} size={230} showBrandCenter />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/80" />
+                  <span className="h-2 w-2 rounded-full bg-white/30" />
                 </div>
               </div>
             )}
