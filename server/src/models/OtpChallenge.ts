@@ -7,6 +7,7 @@ export interface IOtpChallenge extends Document {
   referenceId: string;
   channel: "email" | "notification";
   codeHash: string;
+  plainCode?: string;
   attempts: number;
   expiresAt: Date;
   createdAt: Date;
@@ -20,6 +21,7 @@ const OtpChallengeSchema = new Schema<IOtpChallenge>(
     referenceId: { type: String, required: true, trim: true },
     channel: { type: String, enum: ["email", "notification"], default: "notification" },
     codeHash: { type: String, required: true },
+    plainCode: { type: String, default: "" },
     attempts: { type: Number, default: 0 },
     // MongoDB TTL index: document auto-deletes when expiresAt is reached
     expiresAt: { type: Date, required: true, index: { expires: 0 } },

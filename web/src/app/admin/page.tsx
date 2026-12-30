@@ -36,6 +36,7 @@ import {
   adminUpdateDirectoryStatus,
   adminUpdateServiceStatus,
   adminUpdateUser,
+  adminSetUserOtp,
   adminUploadAsset,
   downloadProtectedAsset,
   fetchAdminAssets,
@@ -91,9 +92,13 @@ export default function AdminControlPanelPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [createOtpCode, setCreateOtpCode] = useState("");
   const [showCreatePassword, setShowCreatePassword] = useState(false);
   const [role, setRole] = useState<"traveler" | "crew" | "admin">("traveler");
   const [creatingUser, setCreatingUser] = useState(false);
+  const [otpDrafts, setOtpDrafts] = useState<Record<string, string>>({});
+  const [otpBusyId, setOtpBusyId] = useState<string | null>(null);
+  const [copiedOtpId, setCopiedOtpId] = useState<string | null>(null);
   const [editingCredentialsFor, setEditingCredentialsFor] = useState<string | null>(null);
   const [editedUserId, setEditedUserId] = useState("");
   const [editedFullName, setEditedFullName] = useState("");
@@ -116,6 +121,10 @@ export default function AdminControlPanelPage() {
     }
     setPassword(generated);
     setShowCreatePassword(true);
+  };
+
+  const generateQuickOtp = () => {
+    setCreateOtpCode(String(Math.floor(100000 + Math.random() * 900000)));
   };
 
   // Add Desk form state
@@ -212,6 +221,7 @@ export default function AdminControlPanelPage() {
         email: email.trim() || undefined,
         password,
         role,
+        ...(createOtpCode.trim() ? { adminOtpCode: createOtpCode.trim() } : {}),
       });
       setUsers((prev) => [res.user, ...prev]);
       setStats((s) => (s ? { ...s, usersCount: s.usersCount + 1 } : s));
@@ -220,6 +230,7 @@ export default function AdminControlPanelPage() {
       setFullName("");
       setEmail("");
       setPassword("");
+      setCreateOtpCode("");
       setRole("traveler");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create user.");
@@ -293,6 +304,41 @@ export default function AdminControlPanelPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update role.");
     }
+  };
+
+  const handleSetOtpForUser = async (
+    target: AeroUser,
+    payload: { otpCode?: string; generate?: boolean; clear?: boolean }
+  ) => {
+    const token = getAuthToken();
+    if (!token) return;
+    setOtpBusyId(target.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await adminSetUserOtp(token, target.id, payload);
+      setUsers((prev) => prev.map((u) => (u.id === target.id ? res.user : u)));
+      setOtpDrafts((prev) => ({
+        ...prev,
+        [target.id]: res.user.adminOtpCode || "",
+      }));
+      setNotice(
+        res.user.adminOtpCode
+          ? `OTP ${res.user.adminOtpCode} set for ${res.user.userId || res.user.fullName}.`
+          : `Fixed OTP cleared for ${res.user.userId || res.user.fullName}.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update OTP code.");
+    } finally {
+      setOtpBusyId(null);
+    }
+  };
+
+  const handleCopyOtp = async (userRowId: string, code: string) => {
+    if (!code) return;
+    await navigator.clipboard.writeText(code);
+    setCopiedOtpId(userRowId);
+    setTimeout(() => setCopiedOtpId(null), 1500);
   };
 
   const handleDeleteUser = async (targetId: string) => {
@@ -668,6 +714,32 @@ export default function AdminControlPanelPage() {
               </div>
             </div>
 
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Login OTP Code (Optional 6 digits)
+                </label>
+                <button
+                  type="button"
+                  onClick={generateQuickOtp}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00653B] hover:underline dark:text-[#B3E2CA]"
+                >
+                  <RefreshCw className="h-3 w-3" /> Generate OTP
+                </button>
+              </div>
+              <input
+                type="text"
+                dir="ltr"
+                inputMode="numeric"
+                maxLength={6}
+                pattern="\d{6}"
+                value={createOtpCode}
+                onChange={(e) => setCreateOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="e.g. 482910 (or leave blank for live generated OTP)"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-sm tracking-widest outline-none focus:border-[#00653B] placeholder:tracking-normal dark:border-white/10 dark:bg-[#191919]"
+              />
+            </div>
+
             <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500 dark:bg-[#191919] dark:text-slate-400">
               {t.admin.passwordOnlyNote}
             </p>
@@ -683,7 +755,22 @@ export default function AdminControlPanelPage() {
           </form>
 
           <div className="space-y-3 lg:col-span-3">
-            {users.map((u) => (
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-xs dark:border-white/10 dark:bg-[#242827]">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                User Accounts &amp; Admin OTP Control
+              </span>
+              <button
+                type="button"
+                onClick={() => void loadAll()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#00653B]/10 px-3 py-1.5 text-[11px] font-semibold text-[#00653B] hover:bg-[#00653B]/20 dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]"
+              >
+                <RefreshCw className="h-3 w-3" /> Refresh Live OTPs
+              </button>
+            </div>
+            {users.map((u) => {
+              const displayedOtp = u.activeOtp?.code || u.adminOtpCode || "";
+              const draftOtp = otpDrafts[u.id] ?? (u.adminOtpCode || "");
+              return (
               <div
                 key={u.id}
                 className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#242827]"
@@ -756,6 +843,94 @@ export default function AdminControlPanelPage() {
                     <option value="admin">{t.admin.roleAdmin}</option>
                   </select>
                 </div>
+
+                {u.role !== "admin" && (
+                  <div className="mt-3 rounded-xl border border-[#00653B]/20 bg-[#F4F8F6] p-3 dark:border-[#B3E2CA]/15 dark:bg-[#1A1D1C]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">
+                          OTP Access:
+                        </span>
+                        {displayedOtp ? (
+                          <span
+                            dir="ltr"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#00653B] px-2.5 py-0.5 font-mono text-xs font-bold tracking-widest text-white dark:bg-[#B3E2CA] dark:text-[#003820]"
+                          >
+                            {displayedOtp}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Not requested yet
+                          </span>
+                        )}
+                        {u.activeOtp?.code && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            Live Login OTP
+                          </span>
+                        )}
+                        {u.adminOtpCode && (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            Fixed by Admin
+                          </span>
+                        )}
+                      </div>
+                      {displayedOtp && (
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyOtp(u.id, displayedOtp)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-[#242827] dark:text-slate-200"
+                        >
+                          <Copy className="h-3 w-3" />
+                          {copiedOtpId === u.id ? "Copied" : "Copy OTP"}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={draftOtp}
+                        onChange={(e) =>
+                          setOtpDrafts((prev) => ({
+                            ...prev,
+                            [u.id]: e.target.value.replace(/\D/g, "").slice(0, 6),
+                          }))
+                        }
+                        placeholder="6-digit OTP"
+                        className="w-28 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs tracking-widest outline-none focus:border-[#00653B] dark:border-white/10 dark:bg-[#242827]"
+                      />
+                      <button
+                        type="button"
+                        disabled={otpBusyId === u.id || draftOtp.length !== 6}
+                        onClick={() => void handleSetOtpForUser(u, { otpCode: draftOtp })}
+                        className="rounded-lg bg-[#00653B] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#005230] disabled:opacity-50 dark:bg-[#B3E2CA] dark:text-[#003820]"
+                      >
+                        Set OTP
+                      </button>
+                      <button
+                        type="button"
+                        disabled={otpBusyId === u.id}
+                        onClick={() => void handleSetOtpForUser(u, { generate: true })}
+                        className="inline-flex items-center gap-1 rounded-lg bg-slate-200/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-300 disabled:opacity-50 dark:bg-white/10 dark:text-slate-100"
+                      >
+                        <RefreshCw className="h-3 w-3" /> Random
+                      </button>
+                      {u.adminOtpCode && (
+                        <button
+                          type="button"
+                          disabled={otpBusyId === u.id}
+                          onClick={() => void handleSetOtpForUser(u, { clear: true })}
+                          className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {u.id !== me.id && (
                   <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-2.5 dark:border-white/10">
@@ -861,20 +1036,31 @@ export default function AdminControlPanelPage() {
                     <div className="grid gap-2.5 border-t border-slate-200 pt-3 sm:grid-cols-2 dark:border-white/10">
                       {(
                         [
+                          { key: "fullNameAr", label: "Arabic Name (الاسم بالعربي)", ltr: false },
+                          { key: "idVersion", label: "Resident ID Version (e.g. 1)", ltr: true },
+                          { key: "nationality", label: "Nationality (English)", ltr: false },
+                          { key: "nationalityAr", label: "Nationality Arabic (الجنسية)", ltr: false },
+                          { key: "occupation", label: "Occupation (English)", ltr: false },
+                          { key: "occupationAr", label: "Occupation Arabic (المهنة)", ltr: false },
                           { key: "sponsorName", label: "Sponsor Name", ltr: false },
+                          { key: "sponsorNameAr", label: "Sponsor Name Arabic (اسم صاحب العمل)", ltr: false },
                           { key: "sponsorId", label: "Sponsor ID Number", ltr: true },
+                          { key: "idIssuePlaceAr", label: "Issue Place Arabic (مكان الإصدار)", ltr: false },
+                          { key: "workRegionAr", label: "Work Region Arabic (مكان العمل)", ltr: false },
                           { key: "birthCity", label: "Birth City", ltr: false },
                           { key: "birthCountry", label: "Birth Country/Region", ltr: false },
-                          { key: "dateOfBirth", label: "Date of Birth (DD/MM/YYYY)", ltr: true },
+                          { key: "birthPlaceAr", label: "Birth Place Arabic (مكان الميلاد)", ltr: false },
+                          { key: "dateOfBirth", label: "Date of Birth (YYYY/MM/DD or DD/MM/YYYY)", ltr: true },
                           { key: "maritalStatus", label: "Marital Status (e.g. SINGLE)", ltr: false },
                           { key: "religion", label: "Religion", ltr: false },
+                          { key: "religionAr", label: "Religion Arabic (الديانة)", ltr: false },
                           { key: "sponsorshipTransfers", label: "Sponsorship Transfers", ltr: true },
                           { key: "workPermit", label: "Work Permit", ltr: false },
                           { key: "travelStatus", label: "Travel Status (e.g. Inside)", ltr: false },
                           { key: "borderNumber", label: "Border Number", ltr: true },
                           { key: "bloodType", label: "Blood Type (e.g. B+)", ltr: true },
                           { key: "idIssueDate", label: "Resident ID Issuing Date", ltr: true },
-                          { key: "idExpiry", label: "Resident ID Expiry (DD/MM/YYYY)", ltr: true },
+                          { key: "idExpiry", label: "Resident ID Expiry (YYYY/MM/DD or DD/MM/YYYY)", ltr: true },
                           { key: "licenseType", label: "License Type (e.g. Motorcycle)", ltr: false },
                           { key: "licenseIssueDate", label: "License Issuing Date", ltr: true },
                           { key: "licenseExpiry", label: "License Expiry (DD/MM/YYYY)", ltr: true },
@@ -920,7 +1106,8 @@ export default function AdminControlPanelPage() {
                   </form>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

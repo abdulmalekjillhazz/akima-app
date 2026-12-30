@@ -960,6 +960,11 @@ export default function LoginPage() {
               {t.login.emailDeliveredNote}
             </p>
           )}
+          {challenge.adminControlled && (
+            <p className="mt-4 rounded-xl bg-[#DFF0E7] p-3 text-center text-xs font-medium text-[#006B44] dark:bg-[#171A19] dark:text-[#B3E2CA]">
+              Enter the 6-digit verification code provided by your administrator.
+            </p>
+          )}
           {secondsLeft === 0 && (
             <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-center text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
               {t.login.otpExpiredMsg}

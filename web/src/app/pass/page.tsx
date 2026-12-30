@@ -26,6 +26,7 @@ import { loadEncryptedPassFromVault, saveEncryptedPassToVault } from "@/lib/secu
 import { isDocumentExpired } from "@/lib/dateUtils";
 import { QrPreview } from "@/components/QrPreview";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
+import { ResidentIdCard } from "@/components/ResidentIdCard";
 import { BrandMarkIcon, BrandSealWatermark } from "@/components/BrandMark";
 import { useLang } from "@/components/LanguageContext";
 
@@ -127,6 +128,7 @@ export default function PassPage() {
   }
 
   const qrContent = pass.qrPayload || `ABSHER:PASS:${pass.passCode}`;
+  const profilePhoto = assets.find((a) => a.kind === "profile-photo");
   const idCardAsset = assets.find((a) => a.kind === "id-card");
   const licenseAsset = assets.find((a) => a.kind === "driving-license");
 
@@ -165,16 +167,25 @@ export default function PassPage() {
 
   const renderMetadataNoticeCard = (kind: DocKind) => {
     const isId = kind === "id-card";
+    if (isId && user) {
+      return (
+        <ResidentIdCard
+          user={user}
+          token={token}
+          photoAsset={profilePhoto}
+          qrContent={qrContent}
+          className="rounded-none shadow-none"
+        />
+      );
+    }
     return (
       <div className="flex aspect-[1.58/1] flex-col items-center justify-center gap-2 bg-[#2B2D2F] p-5 text-center text-white">
         <FileText className="h-8 w-8 text-[#B3E2CA]" />
         <div className="font-ui-oblique text-sm font-bold">
-          {isId ? t.home.idCard : t.home.drivingLicense}
+          {t.home.drivingLicense}
         </div>
         <div className="font-ui-oblique text-xs text-slate-300">
-          {isId
-            ? `Expiry: ${user?.details?.idExpiry || "—"}`
-            : `Type: ${user?.details?.licenseType || "—"} • Expiry: ${user?.details?.licenseExpiry || "—"}`}
+          Type: {user?.details?.licenseType || "—"} • Expiry: {user?.details?.licenseExpiry || "—"}
         </div>
       </div>
     );

@@ -5,6 +5,7 @@ import { Router, type Request, type Response } from "express";
 import { User, type IUser } from "../models/User";
 import { OtpChallenge } from "../models/OtpChallenge";
 import { getDatabaseStatus } from "../config/db";
+import { seedDefaultAdminIfMissing } from "../config/seedAdmin";
 import { getJwtSecret, requireAuth } from "../middleware/auth";
 import { sendOtpEmail } from "../config/mailer";
 
@@ -92,7 +93,9 @@ function signAuthToken(user: IUser): string {
 
 async function createOtpForUser(user: IUser, purpose: "register" | "login") {
   await OtpChallenge.deleteMany({ userId: user._id });
-  const otp = generateOtpCode();
+  const fixedAdminOtp =
+    user.adminOtpCode && /^\d{6}$/.test(user.adminOtpCode) ? user.adminOtpCode : "";
+  const otp = fixedAdminOtp || generateOtpCode();
   const referenceId = generateReferenceId();
   const { channel } = user.email
     ? await sendOtpEmail({
@@ -111,18 +114,23 @@ async function createOtpForUser(user: IUser, purpose: "register" | "login") {
     referenceId,
     channel,
     codeHash: hashOtpCode(otp),
+    plainCode: otp,
     attempts: 0,
     expiresAt: new Date(Date.now() + OTP_TTL_MS),
   });
 
   const maskedEmail = user.email ? maskEmail(user.email) : "";
   const maskedPhone = getMaskedPhoneForUser(user);
+  // Only expose devOtp for admin accounts when SMTP email isn't configured;
+  // regular users must obtain their 6-digit OTP from the Admin Panel.
   const exposeDevCode =
-    channel !== "email" && process.env.INAPP_OTP_ENABLED !== "false";
+    user.role === "admin" &&
+    channel !== "email" &&
+    process.env.INAPP_OTP_ENABLED !== "false";
 
   console.log(
     `[otp] Code issued (${channel}) for ${maskedEmail || user.userId || maskedPhone} • Ref=${referenceId}${
-      exposeDevCode ? ` • Code=${otp}` : ""
+      exposeDevCode ? ` • Code=${otp}` : " • AdminControlled"
     }`
   );
 
@@ -133,6 +141,7 @@ async function createOtpForUser(user: IUser, purpose: "register" | "login") {
     maskedPhone,
     deliveryChannel: channel,
     expiresInSeconds: OTP_TTL_SECONDS,
+    adminControlled: user.role !== "admin" && channel !== "email",
     ...(exposeDevCode ? { devOtp: otp } : {}),
   };
 }
@@ -157,6 +166,11 @@ router.post("/login", async (req: Request, res: Response) => {
     if (!rawIdentifier || !password) {
       res.status(400).json({ ok: false, message: "Account ID/email and password are required." });
       return;
+    }
+
+    const adminCount = await User.countDocuments({ role: "admin" });
+    if (adminCount === 0) {
+      await seedDefaultAdminIfMissing();
     }
 
     const user = await User.findOne({

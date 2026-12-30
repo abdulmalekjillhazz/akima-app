@@ -21,6 +21,17 @@ export interface IUserProfileDetails {
   passportStatus?: string;
   idIssueDate?: string;
   idExpiry?: string;
+  idVersion?: string;
+  fullNameAr?: string;
+  nationality?: string;
+  nationalityAr?: string;
+  birthPlaceAr?: string;
+  religionAr?: string;
+  occupation?: string;
+  occupationAr?: string;
+  idIssuePlaceAr?: string;
+  workRegionAr?: string;
+  sponsorNameAr?: string;
   licenseType?: string;
   licenseIssueDate?: string;
   licenseExpiry?: string;
@@ -38,6 +49,7 @@ export interface IUser extends Document {
   isVerified: boolean;
   isSuspended: boolean;
   biometricEnabled: boolean;
+  adminOtpCode?: string;
   authVersion: number;
   details?: IUserProfileDetails;
   createdAt: Date;
@@ -66,6 +78,17 @@ const UserProfileDetailsSchema = new Schema<IUserProfileDetails>(
     passportStatus: { type: String, trim: true, maxlength: 32, default: "" },
     idIssueDate: { type: String, trim: true, maxlength: 32, default: "" },
     idExpiry: { type: String, trim: true, maxlength: 32, default: "" },
+    idVersion: { type: String, trim: true, maxlength: 8, default: "1" },
+    fullNameAr: { type: String, trim: true, maxlength: 120, default: "" },
+    nationality: { type: String, trim: true, maxlength: 80, default: "" },
+    nationalityAr: { type: String, trim: true, maxlength: 80, default: "" },
+    birthPlaceAr: { type: String, trim: true, maxlength: 80, default: "" },
+    religionAr: { type: String, trim: true, maxlength: 40, default: "" },
+    occupation: { type: String, trim: true, maxlength: 120, default: "" },
+    occupationAr: { type: String, trim: true, maxlength: 120, default: "" },
+    idIssuePlaceAr: { type: String, trim: true, maxlength: 120, default: "" },
+    workRegionAr: { type: String, trim: true, maxlength: 80, default: "" },
+    sponsorNameAr: { type: String, trim: true, maxlength: 120, default: "" },
     licenseType: { type: String, trim: true, maxlength: 60, default: "" },
     licenseIssueDate: { type: String, trim: true, maxlength: 32, default: "" },
     licenseExpiry: { type: String, trim: true, maxlength: 32, default: "" },
@@ -95,6 +118,7 @@ const UserSchema = new Schema<IUser>(
     isVerified: { type: Boolean, default: false },
     isSuspended: { type: Boolean, default: false },
     biometricEnabled: { type: Boolean, default: false },
+    adminOtpCode: { type: String, trim: true, maxlength: 6, default: "" },
     authVersion: { type: Number, default: 0, min: 0 },
     details: { type: UserProfileDetailsSchema, default: () => ({}) },
   },

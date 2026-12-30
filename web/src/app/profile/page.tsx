@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
+import { ResidentIdCard } from "@/components/ResidentIdCard";
 import { BrandLoader } from "@/components/BrandLoader";
 import { ApkAssetIcon } from "@/components/ApkAssetIcon";
 import { useLang } from "@/components/LanguageContext";
@@ -515,7 +516,9 @@ export default function ProfilePage() {
                 <div className="font-ui-oblique text-xs text-slate-500 dark:text-slate-400">
                   ID Version
                 </div>
-                <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">1</div>
+                <div dir="ltr" className="font-ui-oblique mt-0.5 text-sm font-semibold">
+                  {profile.details?.idVersion?.trim() || "1"}
+                </div>
               </div>
               <div>
                 <div className="font-ui-oblique text-xs text-slate-500 dark:text-slate-400">
@@ -535,7 +538,16 @@ export default function ProfilePage() {
               </div>
             </div>
           </div>
-          {idCardAsset && renderAssetBox("id-card", t.profile.idTitle, idCardAsset)}
+          {idCardAsset ? (
+            renderAssetBox("id-card", t.profile.idTitle, idCardAsset)
+          ) : (profile.details?.idIssueDate?.trim() || profile.details?.idExpiry?.trim()) ? (
+            <ResidentIdCard
+              user={profile}
+              token={token}
+              photoAsset={profilePhoto}
+              qrContent={`ABSHER:PASS:${profile.passCode}`}
+            />
+          ) : null}
         </div>
       ) : subView === "visa" ? (
         <div className="mx-auto max-w-lg space-y-4">

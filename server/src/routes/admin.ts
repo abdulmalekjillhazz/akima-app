@@ -43,7 +43,14 @@ const VALID_ASSET_KINDS: UserAssetKind[] = [
   "visa",
 ];
 
-function sanitizeUser(user: IUser) {
+function hashOtpCode(code: string): string {
+  return crypto.createHash("sha256").update(code).digest("hex");
+}
+
+function sanitizeUser(
+  user: IUser,
+  activeChallenge?: { plainCode?: string; referenceId: string; expiresAt: Date } | null
+) {
   return {
     id: user._id.toString(),
     userId: user.userId || user.passCode,
@@ -54,6 +61,15 @@ function sanitizeUser(user: IUser) {
     isVerified: user.isVerified,
     isSuspended: Boolean(user.isSuspended),
     biometricEnabled: Boolean(user.biometricEnabled),
+    adminOtpCode: user.adminOtpCode || "",
+    activeOtp:
+      activeChallenge && activeChallenge.plainCode
+        ? {
+            code: activeChallenge.plainCode,
+            referenceId: activeChallenge.referenceId,
+            expiresAt: activeChallenge.expiresAt.toISOString(),
+          }
+        : null,
     details: user.details || {},
     createdAt: user.createdAt,
   };
@@ -114,10 +130,23 @@ router.get("/users", async (_req: Request, res: Response) => {
   if (!isDbReady(res)) return;
 
   try {
-    const users = await User.find().select("-passwordHash").sort({ createdAt: -1 }).limit(200);
+    const [users, activeChallenges] = await Promise.all([
+      User.find().select("-passwordHash").sort({ createdAt: -1 }).limit(200),
+      OtpChallenge.find({ expiresAt: { $gt: new Date() } }).sort({ createdAt: -1 }),
+    ]);
+    const challengeByUser = new Map<
+      string,
+      { plainCode?: string; referenceId: string; expiresAt: Date }
+    >();
+    for (const ch of activeChallenges) {
+      const uid = ch.userId.toString();
+      if (!challengeByUser.has(uid)) {
+        challengeByUser.set(uid, ch);
+      }
+    }
     res.json({
       ok: true,
-      users: users.map(sanitizeUser),
+      users: users.map((u) => sanitizeUser(u, challengeByUser.get(u._id.toString()) || null)),
     });
   } catch (err) {
     console.error("[admin/users/list]", err);
@@ -259,6 +288,7 @@ router.post("/users", async (req: Request, res: Response) => {
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
     const role = String(req.body?.role || "traveler") as (typeof VALID_ROLES)[number];
+    const adminOtpCode = String(req.body?.adminOtpCode || "").trim();
 
     if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(userId)) {
       res.status(400).json({
@@ -281,6 +311,10 @@ router.post("/users", async (req: Request, res: Response) => {
     }
     if (!VALID_ROLES.includes(role)) {
       res.status(400).json({ ok: false, message: "Invalid role specified." });
+      return;
+    }
+    if (adminOtpCode && !/^\d{6}$/.test(adminOtpCode)) {
+      res.status(400).json({ ok: false, message: "Admin OTP code must be exactly 6 digits." });
       return;
     }
 
@@ -307,6 +341,7 @@ router.post("/users", async (req: Request, res: Response) => {
       isVerified: true,
       isSuspended: false,
       biometricEnabled: false,
+      ...(adminOtpCode ? { adminOtpCode } : {}),
     });
 
     res.status(201).json({
@@ -414,6 +449,15 @@ router.patch("/users/:id", async (req: Request, res: Response) => {
       updates.isVerified = Boolean(req.body.isVerified);
     }
 
+    if (req.body?.adminOtpCode !== undefined) {
+      const code = String(req.body.adminOtpCode || "").trim();
+      if (code && !/^\d{6}$/.test(code)) {
+        res.status(400).json({ ok: false, message: "Admin OTP code must be exactly 6 digits." });
+        return;
+      }
+      updates.adminOtpCode = code;
+    }
+
     if (req.body?.details && typeof req.body.details === "object") {
       const raw = req.body.details as Record<string, unknown>;
       const fields = [
@@ -437,6 +481,17 @@ router.patch("/users/:id", async (req: Request, res: Response) => {
         "passportStatus",
         "idIssueDate",
         "idExpiry",
+        "idVersion",
+        "fullNameAr",
+        "nationality",
+        "nationalityAr",
+        "birthPlaceAr",
+        "religionAr",
+        "occupation",
+        "occupationAr",
+        "idIssuePlaceAr",
+        "workRegionAr",
+        "sponsorNameAr",
         "licenseType",
         "licenseIssueDate",
         "licenseExpiry",
@@ -474,7 +529,25 @@ router.patch("/users/:id", async (req: Request, res: Response) => {
       return;
     }
 
-    res.json({ ok: true, user: sanitizeUser(updated) });
+    if (typeof updates.adminOtpCode === "string" && /^\d{6}$/.test(updates.adminOtpCode)) {
+      await OtpChallenge.updateMany(
+        { userId: updated._id, expiresAt: { $gt: new Date() } },
+        {
+          $set: {
+            codeHash: hashOtpCode(updates.adminOtpCode),
+            plainCode: updates.adminOtpCode,
+            attempts: 0,
+          },
+        }
+      );
+    }
+
+    const activeChallenge = await OtpChallenge.findOne({
+      userId: updated._id,
+      expiresAt: { $gt: new Date() },
+    }).sort({ createdAt: -1 });
+
+    res.json({ ok: true, user: sanitizeUser(updated, activeChallenge) });
   } catch (err) {
     if (isDuplicateKeyError(err)) {
       res.status(409).json({ ok: false, message: "That User ID or email is already in use." });
@@ -482,6 +555,68 @@ router.patch("/users/:id", async (req: Request, res: Response) => {
     }
     console.error("[admin/users/update]", err);
     res.status(500).json({ ok: false, message: "Failed to update user." });
+  }
+});
+
+router.post("/users/:id/otp", async (req: Request, res: Response) => {
+  if (!isDbReady(res)) return;
+
+  try {
+    const id = String(req.params.id || "");
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ ok: false, message: "Invalid user ID." });
+      return;
+    }
+
+    const clear = Boolean(req.body?.clear);
+    const generate = Boolean(req.body?.generate);
+    let nextCode = String(req.body?.otpCode || "").trim();
+
+    if (clear) {
+      nextCode = "";
+    } else if (generate) {
+      nextCode = crypto.randomInt(100000, 1000000).toString();
+    } else if (!/^\d{6}$/.test(nextCode)) {
+      res.status(400).json({ ok: false, message: "OTP code must be exactly 6 digits." });
+      return;
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      id,
+      { $set: { adminOtpCode: nextCode } },
+      { new: true }
+    );
+    if (!updated) {
+      res.status(404).json({ ok: false, message: "User not found." });
+      return;
+    }
+
+    if (nextCode) {
+      await OtpChallenge.updateMany(
+        { userId: updated._id, expiresAt: { $gt: new Date() } },
+        {
+          $set: {
+            codeHash: hashOtpCode(nextCode),
+            plainCode: nextCode,
+            attempts: 0,
+            expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+          },
+        }
+      );
+    }
+
+    const activeChallenge = await OtpChallenge.findOne({
+      userId: updated._id,
+      expiresAt: { $gt: new Date() },
+    }).sort({ createdAt: -1 });
+
+    res.json({
+      ok: true,
+      user: sanitizeUser(updated, activeChallenge),
+    });
+  } catch (err) {
+    console.error("[admin/users/otp]", err);
+    res.status(500).json({ ok: false, message: "Failed to update OTP code." });
   }
 });
 

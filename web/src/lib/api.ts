@@ -45,6 +45,17 @@ export interface UserProfileDetails {
   passportStatus?: string;
   idIssueDate?: string;
   idExpiry?: string;
+  idVersion?: string;
+  fullNameAr?: string;
+  nationality?: string;
+  nationalityAr?: string;
+  birthPlaceAr?: string;
+  religionAr?: string;
+  occupation?: string;
+  occupationAr?: string;
+  idIssuePlaceAr?: string;
+  workRegionAr?: string;
+  sponsorNameAr?: string;
   licenseType?: string;
   licenseIssueDate?: string;
   licenseExpiry?: string;
@@ -62,6 +73,12 @@ export interface AeroUser {
   isVerified: boolean;
   isSuspended?: boolean;
   biometricEnabled: boolean;
+  adminOtpCode?: string;
+  activeOtp?: {
+    code: string;
+    referenceId: string;
+    expiresAt: string;
+  } | null;
   details?: UserProfileDetails;
   createdAt: string;
 }
@@ -102,6 +119,7 @@ export interface OtpChallengeResponse {
   maskedPhone?: string;
   deliveryChannel?: "email" | "notification";
   expiresInSeconds?: number;
+  adminControlled?: boolean;
   email: string;
   message: string;
   devOtp?: string;
@@ -131,6 +149,7 @@ export interface ResendOtpResponse {
   maskedPhone?: string;
   deliveryChannel?: "email" | "notification";
   expiresInSeconds?: number;
+  adminControlled?: boolean;
   message: string;
   devOtp?: string;
 }
@@ -648,6 +667,7 @@ export function adminCreateUser(
     email?: string;
     password: string;
     role: "traveler" | "crew" | "admin";
+    adminOtpCode?: string;
   }
 ): Promise<{ ok: boolean; user: AeroUser }> {
   return apiRequest<{ ok: boolean; user: AeroUser }>(
@@ -671,6 +691,7 @@ export function adminUpdateUser(
     isSuspended?: boolean;
     isVerified?: boolean;
     newPassword?: string;
+    adminOtpCode?: string;
     details?: UserProfileDetails;
   }
 ): Promise<{ ok: boolean; user: AeroUser }> {
@@ -678,6 +699,21 @@ export function adminUpdateUser(
     `/api/admin/users/${encodeURIComponent(id)}`,
     {
       method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+    token
+  );
+}
+
+export function adminSetUserOtp(
+  token: string,
+  id: string,
+  payload: { otpCode?: string; generate?: boolean; clear?: boolean }
+): Promise<{ ok: boolean; user: AeroUser }> {
+  return apiRequest<{ ok: boolean; user: AeroUser }>(
+    `/api/admin/users/${encodeURIComponent(id)}/otp`,
+    {
+      method: "POST",
       body: JSON.stringify(payload),
     },
     token
