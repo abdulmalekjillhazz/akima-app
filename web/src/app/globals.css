@@ -173,8 +173,8 @@ body {
   }
   50%,
   60% {
-    transform: scaleY(0.14) scaleX(0.65);
-    opacity: 0.9;
+    transform: scaleY(0.1) scaleX(0.7);
+    opacity: 0.92;
   }
   74% {
     transform: scaleY(0.62) scaleX(0.56);

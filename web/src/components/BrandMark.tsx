@@ -15,11 +15,13 @@ export const BRAND_CONFIG = {
 /** Original geometric vertical-bar emblem placeholder (left slot, splash & loader) */
 export function BrandMarkIcon({
   className = "h-12 w-10",
+  style,
   brandName = BRAND_CONFIG.nameEn,
   lightOnDarkBackground = false,
   preserveOriginalColor = false,
 }: {
   className?: string;
+  style?: React.CSSProperties;
   brandName?: string;
   lightOnDarkBackground?: boolean;
   preserveOriginalColor?: boolean;
@@ -35,6 +37,7 @@ export function BrandMarkIcon({
       <img
         src={BRAND_CONFIG.primaryLogoSrc}
         alt={brandName}
+        style={style}
         className={`${className} object-contain ${filterClass}`}
       />
     );
@@ -44,6 +47,7 @@ export function BrandMarkIcon({
       viewBox="0 0 40 48"
       fill="currentColor"
       aria-hidden="true"
+      style={style}
       className={className}
     >
       <rect x="4" y="16" width="4.2" height="22" rx="2.1" />
