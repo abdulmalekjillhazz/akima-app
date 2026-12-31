@@ -192,7 +192,7 @@ export default function LoginPage() {
     setTimeout(() => {
       setTransitioning(false);
       setView("form");
-    }, 420);
+    }, 1050);
   };
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
@@ -222,7 +222,7 @@ export default function LoginPage() {
         setChallenge(res);
         setOtp("");
         setInfo(res.message);
-      }, 380);
+      }, 1050);
     } catch (err) {
       const nextAttempts = failedAttempts + 1;
       setFailedAttempts(nextAttempts);
@@ -254,7 +254,7 @@ export default function LoginPage() {
         } else {
           router.push("/");
         }
-      }, 280);
+      }, 1050);
     } catch (err) {
       setTransitioning(false);
       setError(err instanceof Error ? err.message : "Verification code failed.");

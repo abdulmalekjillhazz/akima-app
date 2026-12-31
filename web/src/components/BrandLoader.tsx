@@ -14,41 +14,41 @@ function AnimatedAbsherMark({ className = "h-16 w-auto" }: { className?: string 
       className={className}
     >
       {/* Dropped Col 1: Leftmost tall bar */}
-      <g className="absher-drop-bar" style={{ animationDelay: "0ms" }}>
+      <g className="absher-drop-bar-1">
         <path d={absherBarPath(1, 186, 46, 418)} />
       </g>
 
-      {/* Kept Left (Col 2): Dot + bar -> slides to x=100 */}
-      <g>
-        <circle cx="93" cy="139" r="23" className="absher-keep-dot-left" />
-        <path d={absherBarPath(70, 186, 46, 325)} className="absher-keep-left" />
+      {/* Kept Left (Col 2): Dot + bar -> slides to x=99 */}
+      <g className="absher-col-left">
+        <circle cx="93" cy="139" r="23" className="absher-dot-left" />
+        <rect x="70" y="186" width="46" height="325" rx="23" className="absher-bar-left" />
       </g>
 
-      {/* Kept Mid (Col 3): Dot + bar -> slides to x=152 */}
-      <g>
-        <circle cx="162.5" cy="139" r="23" className="absher-keep-dot-mid" />
-        <path d={absherBarPath(140, 186, 46, 325)} className="absher-keep-mid" />
+      {/* Kept Mid (Col 3): Dot + bar -> slides to x=175 */}
+      <g className="absher-col-mid">
+        <circle cx="163" cy="139" r="23" className="absher-dot-mid" />
+        <rect x="140" y="186" width="46" height="325" rx="23" className="absher-bar-mid" />
       </g>
 
       {/* Dropped Col 4: Dot + bar */}
-      <g className="absher-drop-bar" style={{ animationDelay: "40ms" }}>
-        <circle cx="232.5" cy="139" r="23" />
+      <g className="absher-drop-bar-4">
+        <circle cx="233" cy="139" r="23" />
         <path d={absherBarPath(210, 186, 46, 325)} />
       </g>
 
       {/* Dropped Col 5: Taller bar + bottom dot */}
-      <g className="absher-drop-bar" style={{ animationDelay: "80ms" }}>
+      <g className="absher-drop-bar-5">
         <path d={absherBarPath(279, 116, 46, 395)} />
         <circle cx="302" cy="557.5" r="23" />
       </g>
 
-      {/* Kept Right (Col 6): Curved cap + tall bar -> slides to x=231 */}
-      <g>
+      {/* Kept Right (Col 6): Curved cap + tall bar -> slides to x=251 */}
+      <g className="absher-col-right">
         <path
           d="M 349,46 V 32 Q 349,6 395,6 V 46 Z"
           className="absher-keep-cap"
         />
-        <path d={absherBarPath(349, 70, 46, 441)} className="absher-keep-right" />
+        <rect x="349" y="70" width="46" height="441" rx="23" className="absher-bar-right" />
       </g>
     </svg>
   );

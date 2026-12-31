@@ -117,7 +117,7 @@ export default function ProfilePage() {
     }
     setSubLoading(true);
     setSubView(next);
-    setTimeout(() => setSubLoading(false), 240);
+    setTimeout(() => setSubLoading(false), 950);
   };
 
   useEffect(() => {

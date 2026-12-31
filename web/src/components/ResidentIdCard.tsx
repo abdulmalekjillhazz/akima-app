@@ -86,16 +86,16 @@ export function ResidentIdCard({
       dir="rtl"
       className={`company-id-card relative aspect-[1.586/1] w-full select-none overflow-hidden rounded-[14px] text-[#111827] shadow-[0_6px_22px_rgba(0,0,0,0.28)] ${className}`}
     >
-      {/* Subtle Saudi Ministry watermark in center */}
+      {/* Subtle geometric guilloche ring watermark in center (no palm emblem) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.14]"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.09]"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/absher/images/ministry_logo.png"
+          src="/absher/images/absher_logo.png"
           alt=""
-          className="h-[66%] w-auto object-contain sepia saturate-150 hue-rotate-[8deg]"
+          className="h-[54%] w-auto object-contain sepia saturate-150 hue-rotate-[8deg]"
         />
       </div>
 
@@ -112,7 +112,7 @@ export function ResidentIdCard({
       <div className="relative z-10 flex h-full flex-col justify-between px-[3.5%] pb-[2.6%] pt-[2.8%]">
         {/* Header Row */}
         <div className="flex items-start justify-between">
-          {/* Top-right in RTL: Ministry calligraphy + Emblem */}
+          {/* Top-right in RTL: Ministry calligraphy (no palm emblem) */}
           <div className="flex items-center gap-1.5">
             <div className="text-right leading-[1.05]">
               <div className="font-card-value text-[9px] font-bold tracking-tight text-[#8E8744] sm:text-[10.5px]">
@@ -122,12 +122,6 @@ export function ResidentIdCard({
                 وزارة الداخلية
               </div>
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/absher/images/ministry_logo.png"
-              alt="Ministry of Interior"
-              className="h-8 w-8 object-contain opacity-90 sepia saturate-[1.3] hue-rotate-[6deg] sm:h-10 sm:w-10"
-            />
           </div>
 
           {/* Top-left in RTL: Resident ID Arabic title + Copy Version */}

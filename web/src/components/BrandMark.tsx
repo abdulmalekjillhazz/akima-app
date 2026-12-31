@@ -1,18 +1,17 @@
 import React from "react";
-import { PalmMark } from "./PalmMark";
 
 /**
  * Single centralized branding configuration for Header, Login, Splash, Loader, and Watermarks.
- * Shared brand assets for headers, splash screens, loaders, and card watermarks.
+ * Uses only the geometric Absher vertical-bars mark (no palm tree emblem anywhere).
  */
 export const BRAND_CONFIG = {
   nameEn: "Absher",
   nameAr: "أبشر",
   primaryLogoSrc: "/absher/images/absher_logo.png" as string | null,
-  secondaryLogoSrc: "/absher/images/ministry_logo.png" as string | null,
+  secondaryLogoSrc: null as string | null,
 };
 
-/** Original geometric vertical-bar emblem placeholder (left slot, splash & loader) */
+/** Geometric vertical-bar emblem (header, login, splash & loader) */
 export function BrandMarkIcon({
   className = "h-12 w-10",
   style,
@@ -60,51 +59,13 @@ export function BrandMarkIcon({
   );
 }
 
-/** Original circular watermark placeholder (for ID/License cards, swappable via BRAND_CONFIG) */
+/** Subtle geometric Absher bars watermark for ID/License cards (no palm tree) */
 export function BrandSealWatermark({ className }: { className?: string }) {
-  if (BRAND_CONFIG.secondaryLogoSrc) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={BRAND_CONFIG.secondaryLogoSrc}
-        alt=""
-        aria-hidden="true"
-        className={`${className} object-contain opacity-25 dark:brightness-0 dark:invert`}
-      />
-    );
-  }
-  return <PalmMark className={className} />;
-}
-
-/** Original circular company seal placeholder using PalmMark (right slot) */
-function PlaceholderSealSvg({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <circle
-        cx="24"
-        cy="24"
-        r="21"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeDasharray="3 2"
-      />
-      <circle
-        cx="24"
-        cy="24"
-        r="16.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        opacity="0.7"
-      />
-      <g transform="translate(12, 11) scale(0.5)">
-        <PalmMark className="h-12 w-12 text-current" />
-      </g>
-    </svg>
+    <BrandMarkIcon
+      className={`${className ?? ""} opacity-20`}
+      lightOnDarkBackground
+    />
   );
 }
 
@@ -119,12 +80,11 @@ export function BrandHeaderLogos({
 }) {
   const isLogin = variant === "login";
   const primarySize = isLogin ? "h-[62px] w-auto" : "h-8 w-auto";
-  const sealSize = isLogin ? "h-[60px] w-[60px]" : "h-7 w-7";
 
   return (
     <div
       className={`flex items-center justify-center ${
-        isLogin ? "h-[68px] gap-5" : "gap-2.5"
+        isLogin ? "h-[68px]" : ""
       }`}
     >
       <BrandMarkIcon
@@ -132,21 +92,6 @@ export function BrandHeaderLogos({
         brandName={brandName}
         lightOnDarkBackground={lightOnDarkBackground}
       />
-
-      {BRAND_CONFIG.secondaryLogoSrc ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={BRAND_CONFIG.secondaryLogoSrc}
-          alt={`${brandName} seal`}
-          className={`${sealSize} object-contain ${
-            lightOnDarkBackground
-              ? "brightness-0 invert"
-              : "dark:brightness-0 dark:invert"
-          }`}
-        />
-      ) : (
-        <PlaceholderSealSvg className={sealSize} />
-      )}
     </div>
   );
 }
