@@ -75,7 +75,7 @@ export const translations = {
       idNumberLabel: `${brandEn} ID`,
       verifyQrHint: "Verify QR code before accepting card",
       qaFleetTitle: "My Vehicles",
-      qaFleetDesc: "View details, renew documents, report accidents, and more.",
+      qaFleetDesc: "View details, renew documents, report accidents, and much more.",
       qaAuthTitle: "Authentication Services",
       qaTravelTitle: `${brandEn} Travel`,
       qaReportTitle: "Report Minor Accident",

@@ -140,13 +140,13 @@ export default function HomePage() {
 
   return (
     <div className="space-y-4">
-      <section className="relative -mx-4 -mt-5 px-4 pb-1 pt-2">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[58px] bg-[#00653B]" />
+      <section className="relative -mx-4 -mt-5 px-4 pb-1 pt-1.5">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[56px] bg-[#00653B]" />
         <div className="relative z-10 mx-auto max-w-lg">
           <Link
             href="/profile"
             aria-label={t.profile.accountTitle}
-            className="flex min-h-[90px] items-center gap-4 rounded-[16px] bg-white px-4 py-3.5 shadow-[0_4px_16px_rgba(0,0,0,0.2)] dark:bg-[#313235]"
+            className="flex min-h-[86px] items-center gap-4 rounded-[16px] bg-white px-4 py-3.5 shadow-[0_4px_16px_rgba(0,0,0,0.2)] dark:bg-[#313235]"
           >
             {profilePhoto && token ? (
               <ProtectedAssetImage
@@ -155,18 +155,18 @@ export default function HomePage() {
                 revision={profilePhoto.updatedAt}
                 alt={t.home.profilePhoto}
                 unavailableText={t.home.profilePhotoUnavailable}
-                className="h-[60px] w-[60px] shrink-0 rounded-xl border border-white/80 object-cover"
+                className="h-[56px] w-[56px] shrink-0 rounded-[12px] object-cover"
               />
             ) : (
-              <div className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-xl bg-[#EFF5F2] text-[#006B44] dark:bg-[#414344] dark:text-[#B6E8D9]">
+              <div className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-[12px] bg-[#EFF5F2] text-[#006B44] dark:bg-[#414344] dark:text-[#B6E8D9]">
                 <UserRound className="h-8 w-8" />
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[17px] font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
+              <div className="truncate text-[17.5px] font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">
                 {user?.fullName || t.home.digitalDocuments}
               </div>
-              <div dir="ltr" className="font-ui-oblique mt-1 truncate text-[13px] font-medium text-slate-600 dark:text-slate-300">
+              <div dir="ltr" className="font-ui-oblique mt-1 truncate text-[12.5px] font-medium text-slate-600 dark:text-slate-300">
                 {t.home.idNoLabel}: {user?.userId || user?.passCode || ""}
               </div>
             </div>
@@ -406,13 +406,13 @@ export default function HomePage() {
         )}
       </section>
 
-      <section className="relative -mx-4 mt-5 overflow-hidden bg-[#00653B] px-4 pb-6 pt-5 text-white">
+      <section className="relative -mx-4 -mb-24 mt-5 overflow-hidden bg-[#00653B] px-4 pb-28 pt-5 text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/absher/images/header_pattern.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 h-52 w-56 select-none object-cover object-left-top opacity-[0.14] brightness-0 invert"
+          className="pointer-events-none absolute left-0 top-0 h-52 w-56 select-none object-cover object-left-top opacity-[0.12] brightness-0 invert"
         />
         <div className="relative z-10 mx-auto max-w-lg space-y-3.5">
         <h2 className="text-[19px] font-extrabold text-white">

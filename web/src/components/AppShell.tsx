@@ -472,7 +472,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile & web 5-tab bottom navigation bar: Home | Services | Family | Workers | Other */}
       {!isLoginPage && !isModalRoute && isAuthorizedRoute && (
-        <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-white/5 dark:bg-[#414244]">
+        <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-white/10 dark:bg-[#313235]">
           <div className="mx-auto flex max-w-5xl">
             {navItems.map((item) => {
               const active = isNavActive(item);

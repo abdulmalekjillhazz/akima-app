@@ -557,7 +557,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setGatewaySettingsOpen(true)}
               aria-label="Settings"
-              className="rounded-xl p-2 text-white transition hover:bg-white/15"
+              className="rounded-xl p-2 text-[#B3E2CA] transition hover:bg-white/15"
             >
               <Settings className="h-[23px] w-[23px] stroke-[1.55]" />
             </button>
@@ -565,7 +565,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setInfo(t.login.adminControlledNote)}
               aria-label={t.nav.notifications}
-              className="rounded-xl p-2 text-white transition hover:bg-white/15"
+              className="rounded-xl p-2 text-[#B3E2CA] transition hover:bg-white/15"
             >
               <Bell className="h-[23px] w-[23px] stroke-[1.55]" />
             </button>
@@ -639,7 +639,7 @@ export default function LoginPage() {
                   className="flex min-h-[124px] flex-col justify-between rounded-[16px] bg-white p-4 text-start shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:ring-2 hover:ring-[#00653B]/30 dark:bg-[#313235]"
                 >
                   <div className="text-[#00653B] dark:text-[#B3E2CA]">{card.icon}</div>
-                  <span className="font-ui-oblique text-[13.5px] font-semibold leading-snug text-slate-900 dark:text-white">
+                  <span className="font-ui-oblique text-[13.5px] font-semibold leading-[1.28] text-slate-900 dark:text-white">
                     {card.title}
                   </span>
                 </button>
@@ -789,10 +789,10 @@ export default function LoginPage() {
       {!challenge ? (
         <form onSubmit={handleCredentialsSubmit} className="mt-7 flex flex-1 flex-col">
           <div className="space-y-3.5">
-            <div className="rounded-[12px] border border-[#DCE5E0] bg-white px-4 py-2.5 transition focus-within:border-[#00653B] dark:border-[#4F5255] dark:bg-[#2B2D2F] dark:focus-within:border-[#B3E2CA]">
+            <div className="rounded-[14px] border border-[#DCE5E0] bg-white px-4 py-3 transition focus-within:border-[#00653B] dark:border-[#55585B] dark:bg-[#27292B] dark:focus-within:border-[#B3E2CA]">
               <label
                 htmlFor="login-identifier"
-                className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-slate-300"
+                className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-[#B8BDC0]"
               >
                 {t.login.identifierLabel}
               </label>
@@ -805,14 +805,14 @@ export default function LoginPage() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder={t.login.identifierPlaceholder}
-                className="font-ui-oblique mt-1 w-full bg-transparent text-[14.5px] outline-none placeholder:text-slate-400 focus:ring-0 dark:placeholder:text-slate-400"
+                className="font-ui-oblique mt-1 w-full bg-transparent text-[14.5px] outline-none placeholder:text-slate-400 focus:ring-0 dark:placeholder:text-[#C5CACD]"
               />
             </div>
 
-            <div className="rounded-[12px] border border-[#DCE5E0] bg-white px-4 py-2.5 transition focus-within:border-[#00653B] dark:border-[#4F5255] dark:bg-[#2B2D2F] dark:focus-within:border-[#B3E2CA]">
+            <div className="rounded-[14px] border border-[#DCE5E0] bg-white px-4 py-3 transition focus-within:border-[#00653B] dark:border-[#55585B] dark:bg-[#27292B] dark:focus-within:border-[#B3E2CA]">
               <label
                 htmlFor="login-password"
-                className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-slate-300"
+                className="font-ui-oblique block text-[11.5px] font-medium text-slate-500 dark:text-[#B8BDC0]"
               >
                 {t.login.password}
               </label>
@@ -827,7 +827,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.login.passwordPlaceholder}
-                  className="font-ui-oblique w-full bg-transparent text-[14.5px] outline-none placeholder:text-slate-400 focus:ring-0 dark:placeholder:text-slate-300"
+                  className="font-ui-oblique w-full bg-transparent text-[14.5px] outline-none placeholder:text-slate-400 focus:ring-0 dark:placeholder:text-[#C5CACD]"
                 />
                 <button
                   type="button"
@@ -950,7 +950,7 @@ export default function LoginPage() {
               className={`font-ui-oblique flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] text-[15px] font-bold shadow-sm transition disabled:opacity-60 ${
                 identifier.trim() && password.length >= 6 && (!showCaptcha || captchaInput.length === 4)
                   ? "bg-[#00653B] text-white hover:bg-[#005230] dark:bg-[#B3E2CA] dark:text-[#003820] dark:hover:bg-[#9FD8BC]"
-                  : "bg-[#9AB3A4] text-[#1A241E] dark:bg-[#6E8677] dark:text-[#1A241E]"
+                  : "bg-[#9AB3A4] text-[#1A241E] dark:bg-[#5B7567] dark:text-[#151817]"
               }`}
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
