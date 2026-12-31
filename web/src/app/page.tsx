@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
-  MessageSquareText,
   Shield,
   Star,
   UserRound,
@@ -38,7 +37,6 @@ export default function HomePage() {
   const [assetsError, setAssetsError] = useState<string | null>(null);
   const [assetsLoading, setAssetsLoading] = useState(true);
   const [showUpdateNotice, setShowUpdateNotice] = useState(true);
-  const [showSurveyCard, setShowSurveyCard] = useState(true);
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [surveyRating, setSurveyRating] = useState(5);
   const [surveyNotes, setSurveyNotes] = useState("");
@@ -142,12 +140,13 @@ export default function HomePage() {
 
   return (
     <div className="space-y-4">
-      <section className="-mx-4 -mt-5 bg-[#00653B] px-4 pb-5 pt-2">
-        <div className="mx-auto max-w-lg">
+      <section className="relative -mx-4 -mt-5 px-4 pb-1 pt-2">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[58px] bg-[#00653B]" />
+        <div className="relative z-10 mx-auto max-w-lg">
           <Link
             href="/profile"
             aria-label={t.profile.accountTitle}
-            className="flex min-h-[90px] items-center gap-4 rounded-[16px] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(0,0,0,0.16)] dark:bg-[#313235]"
+            className="flex min-h-[90px] items-center gap-4 rounded-[16px] bg-white px-4 py-3.5 shadow-[0_4px_16px_rgba(0,0,0,0.2)] dark:bg-[#313235]"
           >
             {profilePhoto && token ? (
               <ProtectedAssetImage
@@ -207,35 +206,38 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Take a Quick Survey banner */}
-        {showSurveyCard && !surveyDone ? (
-          <div className="rounded-2xl bg-[#D3EDE0] p-4 text-[#0B3B24] shadow-sm dark:bg-[#045735] dark:text-white">
+        {/* Take a Quick Survey banner matching home_video_28.png */}
+        {!surveyDone ? (
+          <div className="rounded-[16px] bg-[#D3EDE0] p-4 text-[#0B3B24] shadow-sm dark:bg-[#045735] dark:text-white">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#00653B]/10 text-[#00653B] dark:bg-[#B3E2CA] dark:text-[#00653B]">
-                <MessageSquareText className="h-5 w-5" />
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#00653B]/12 text-[#00653B] dark:bg-[#B3E2CA] dark:text-[#045735]">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                >
+                  <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+                  <path d="M8 9h8" />
+                  <path d="M8 12.5h5" />
+                </svg>
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-ui-oblique text-[15px] font-bold">
-                    Take a Quick Survey
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setShowSurveyCard(false)}
-                    aria-label="Dismiss survey"
-                    className="rounded-full p-1 text-slate-500 hover:bg-black/5 dark:text-emerald-100/80 dark:hover:bg-white/10"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <p className="font-ui-oblique mt-1 text-[13px] leading-relaxed text-[#145334] dark:text-emerald-50/90">
+                <h2 className="font-ui-oblique text-[15.5px] font-bold leading-snug">
+                  Take a Quick Survey
+                </h2>
+                <p className="font-ui-oblique mt-1.5 text-[13px] leading-[1.45] text-[#145334] dark:text-emerald-50/90">
                   Share your experience with {t.brandName} to help us improve.
                 </p>
-                <div className="mt-3 flex justify-end">
+                <div className="mt-4 flex justify-end pr-0.5">
                   <button
                     type="button"
                     onClick={() => setSurveyOpen(true)}
-                    className="font-ui-oblique text-[13.5px] font-semibold text-[#00653B] transition hover:underline dark:text-[#B3E2CA] dark:hover:text-white"
+                    className="font-ui-oblique text-[14px] font-semibold text-[#00653B] transition hover:underline dark:text-[#B3E2CA] dark:hover:text-white"
                   >
                     Start Survey
                   </button>
@@ -243,14 +245,14 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-        ) : surveyDone ? (
-          <div className="flex items-center justify-between rounded-2xl bg-[#045735] px-4 py-3 text-xs font-semibold text-[#B3E2CA] shadow-sm">
+        ) : (
+          <div className="flex items-center justify-between rounded-[16px] bg-[#045735] px-4 py-3 text-xs font-semibold text-[#B3E2CA] shadow-sm">
             <span className="inline-flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4" />
               Thank you for submitting your experience survey!
             </span>
           </div>
-        ) : null}
+        )}
 
         {assetsError && (
           <div
