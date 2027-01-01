@@ -16,8 +16,11 @@ import {
   CloudinaryOperationError,
   detectImageMime,
   removeAssetById,
+  removeGlobalAsset,
   removeUserAsset,
+  sanitizeGlobalAsset,
   sanitizeUserAsset,
+  storeGlobalAsset,
   storeUserAsset,
 } from "../services/cloudinaryAssets";
 
@@ -249,6 +252,73 @@ router.put(
     }
   }
 );
+
+router.put(
+  "/global/default-qr",
+  assetUploadMiddleware,
+  async (req: Request, res: Response) => {
+    if (!isDbReady(res)) return;
+
+    if (!req.file) {
+      res.status(400).json({ ok: false, message: "Choose a QR code image to upload." });
+      return;
+    }
+
+    const mimeType = detectImageMime(req.file.buffer);
+    if (!mimeType || mimeType !== req.file.mimetype) {
+      res.status(415).json({
+        ok: false,
+        message: "Upload a valid JPEG, PNG, or WebP image.",
+      });
+      return;
+    }
+
+    try {
+      const asset = await storeGlobalAsset(
+        "default-qr",
+        req.file.buffer,
+        mimeType,
+        req.file.originalname
+      );
+      res.json({ ok: true, asset: sanitizeGlobalAsset(asset) });
+    } catch (err) {
+      if (err instanceof CloudinaryConfigurationError) {
+        res.status(503).json({ ok: false, message: "Cloudinary is not configured on the server." });
+        return;
+      }
+      if (err instanceof CloudinaryOperationError) {
+        res.status(502).json({ ok: false, message: err.message });
+        return;
+      }
+      console.error("[admin/global/default-qr/upload]", err);
+      res.status(500).json({ ok: false, message: "Unable to upload the default QR image." });
+    }
+  }
+);
+
+router.delete("/global/default-qr", async (_req: Request, res: Response) => {
+  if (!isDbReady(res)) return;
+
+  try {
+    const removed = await removeGlobalAsset("default-qr");
+    if (!removed) {
+      res.status(404).json({ ok: false, message: "Default QR image not found." });
+      return;
+    }
+    res.json({ ok: true, deletedKey: "default-qr" });
+  } catch (err) {
+    if (err instanceof CloudinaryConfigurationError) {
+      res.status(503).json({ ok: false, message: "Cloudinary is not configured on the server." });
+      return;
+    }
+    if (err instanceof CloudinaryOperationError) {
+      res.status(502).json({ ok: false, message: err.message });
+      return;
+    }
+    console.error("[admin/global/default-qr/delete]", err);
+    res.status(500).json({ ok: false, message: "Unable to delete the default QR image." });
+  }
+});
 
 router.delete("/assets/:assetId", async (req: Request, res: Response) => {
   if (!isDbReady(res)) return;
@@ -492,8 +562,11 @@ router.patch("/users/:id", async (req: Request, res: Response) => {
         "hajjStatus",
         "lastHajjYear",
         "passportNumber",
+        "passportType",
         "passportIssueDate",
         "passportExpiry",
+        "passportIssueCity",
+        "passportDeposit",
         "passportStatus",
         "idIssueDate",
         "idExpiry",

@@ -5,6 +5,7 @@ import {
   type UploadApiResponse,
 } from "cloudinary";
 import { UserAsset, type IUserAsset, type UserAssetKind, type UserAssetMimeType } from "../models/UserAsset";
+import { GlobalAsset, type GlobalAssetKey, type IGlobalAsset } from "../models/GlobalAsset";
 
 const MAX_ASSET_BYTES = 8 * 1024 * 1024;
 
@@ -198,7 +199,7 @@ export function sanitizeUserAsset(asset: IUserAsset) {
 }
 
 export async function sendUserAssetContent(
-  asset: IUserAsset,
+  asset: IUserAsset | IGlobalAsset,
   res: import("express").Response,
   download: boolean
 ): Promise<void> {
@@ -250,4 +251,76 @@ export async function sendUserAssetContent(
       "X-Content-Type-Options": "nosniff",
     })
     .send(content);
+}
+
+export function sanitizeGlobalAsset(asset: IGlobalAsset) {
+  return {
+    id: asset._id.toString(),
+    key: asset.key,
+    originalName: asset.originalName,
+    mimeType: asset.mimeType,
+    bytes: asset.bytes,
+    createdAt: asset.createdAt,
+    updatedAt: asset.updatedAt,
+  };
+}
+
+export async function storeGlobalAsset(
+  key: GlobalAssetKey,
+  buffer: Buffer,
+  mimeType: UserAssetMimeType,
+  originalName: string
+): Promise<IGlobalAsset> {
+  const oldAsset = await GlobalAsset.findOne({ key });
+  const publicId = `aerodesk/global/${key}/${crypto.randomUUID()}`;
+  const uploaded = await uploadToCloudinary(buffer, publicId);
+
+  let asset: IGlobalAsset | null;
+  try {
+    asset = await GlobalAsset.findOneAndUpdate(
+      { key },
+      {
+        $set: {
+          publicId: uploaded.public_id,
+          version: uploaded.version,
+          format: uploaded.format,
+          mimeType,
+          bytes: uploaded.bytes,
+          originalName: safeOriginalName(originalName),
+        },
+        $setOnInsert: { key },
+      },
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+    );
+  } catch {
+    try {
+      await destroyCloudinaryAsset(uploaded.public_id);
+    } catch {
+      console.error("[global-assets/upload] Failed to remove an unlinked Cloudinary image.");
+    }
+    throw new Error("Failed to save uploaded global image metadata.");
+  }
+
+  if (!asset) {
+    throw new Error("Failed to save uploaded global image metadata.");
+  }
+
+  if (oldAsset && oldAsset.publicId !== uploaded.public_id) {
+    try {
+      await destroyCloudinaryAsset(oldAsset.publicId);
+    } catch {
+      console.error("[global-assets/replace] Previous Cloudinary image could not be removed.");
+    }
+  }
+
+  return asset;
+}
+
+export async function removeGlobalAsset(key: GlobalAssetKey): Promise<boolean> {
+  const asset = await GlobalAsset.findOne({ key });
+  if (!asset) return false;
+
+  await destroyCloudinaryAsset(asset.publicId);
+  await GlobalAsset.deleteOne({ _id: asset._id });
+  return true;
 }

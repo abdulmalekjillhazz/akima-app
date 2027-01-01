@@ -1,105 +1,106 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import QRCode from "qrcode";
-import { BrandMarkIcon } from "./BrandMark";
+import { Loader2, QrCode } from "lucide-react";
+import { fetchGlobalQrAsset, fetchGlobalQrBlob } from "@/lib/api";
+import { getAuthToken } from "@/lib/storage";
 
 export function QrPreview({
   value,
   size = 210,
   compact = false,
-  showBrandCenter = false,
+  revision,
 }: {
   value: string;
   size?: number;
   compact?: boolean;
   showBrandCenter?: boolean;
+  revision?: string;
 }) {
-  const [dataUrl, setDataUrl] = useState<string>("");
+  const [src, setSrc] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    // Render crisp high-DPI canvas internally even when displayed at small card sizes
-    const renderWidth = Math.max(size * 3, 192);
-    QRCode.toDataURL(value, {
-      width: renderWidth,
-      margin: compact ? 1 : 2,
-      errorCorrectionLevel: showBrandCenter ? "H" : "M",
-      color: {
-        dark: showBrandCenter ? "#111111" : "#064e3b",
-        light: "#ffffff",
-      },
-    })
-      .then((url) => {
-        if (active) setDataUrl(url);
+    let objectUrl: string | null = null;
+    const token = getAuthToken();
+
+    if (!token) {
+      setSrc(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setSrc(null);
+
+    fetchGlobalQrAsset(token)
+      .then(async (res) => {
+        if (!active) return;
+        if (!res.asset) {
+          setSrc(null);
+          return;
+        }
+        const blob = await fetchGlobalQrBlob(token);
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setSrc(objectUrl);
       })
       .catch(() => {
-        if (active) setDataUrl("");
+        if (active) setSrc(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
+
     return () => {
       active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [value, size, compact, showBrandCenter]);
+  }, [revision]);
 
-  if (!dataUrl) {
+  if (loading) {
     return (
       <div
         style={{ width: size, height: size }}
-        className="flex items-center justify-center rounded-lg bg-slate-100 text-[9px] text-slate-400"
+        className={`flex items-center justify-center bg-white text-slate-400 ${
+          compact ? "rounded-[2px]" : "rounded-2xl shadow-sm"
+        }`}
       >
-        ...
+        <Loader2 className={compact ? "h-3.5 w-3.5 animate-spin" : "h-6 w-6 animate-spin"} />
       </div>
     );
   }
 
-  if (showBrandCenter) {
-    const badgeSize = Math.max(10, Math.round(size * 0.28));
-    const logoHeight = Math.max(7, Math.round(badgeSize * 0.72));
-    const badgePad = compact ? 1 : Math.max(3, Math.round(badgeSize * 0.12));
-
+  if (!src) {
     return (
       <div
-        className={
-          compact
-            ? "relative inline-flex items-center justify-center rounded-[2px] bg-white p-[1px]"
-            : "relative inline-flex items-center justify-center rounded-2xl bg-white p-3 shadow-md"
-        }
+        style={{ width: size, height: size }}
+        className={`flex flex-col items-center justify-center gap-1 bg-slate-100 text-slate-400 dark:bg-[#191919] dark:text-slate-500 ${
+          compact ? "rounded-[2px]" : "rounded-2xl border border-dashed border-slate-300 dark:border-white/15"
+        }`}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={dataUrl}
-          alt={`QR Code for ${value}`}
-          style={{ width: size, height: size }}
-          className="block"
-        />
-        <div
-          style={{ width: badgeSize, height: badgeSize, padding: badgePad }}
-          className={`pointer-events-none absolute flex items-center justify-center bg-white ${
-            compact ? "rounded-[2px]" : "rounded-lg"
-          }`}
-        >
-          <BrandMarkIcon
-            className=""
-            style={{ height: logoHeight, width: "auto" }}
-            preserveOriginalColor
-          />
-        </div>
+        <QrCode className={compact ? "h-4 w-4" : "h-10 w-10 opacity-70"} />
+        {!compact && <span className="text-xs font-medium">No QR uploaded</span>}
       </div>
     );
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={dataUrl}
-      alt={`QR Code for ${value}`}
-      width={size}
-      height={size}
+    <div
       className={
         compact
-          ? "rounded-lg border border-slate-200 bg-white p-0.5 shadow-xs"
-          : "rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
+          ? "inline-flex items-center justify-center overflow-hidden rounded-[2px] bg-white p-[1px]"
+          : "inline-flex items-center justify-center overflow-hidden rounded-2xl bg-white p-3 shadow-md"
       }
-    />
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={`QR Code for ${value}`}
+        style={{ width: size, height: size }}
+        className="block object-contain"
+      />
+    </div>
   );
 }

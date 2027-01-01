@@ -106,7 +106,7 @@ function signAuthToken(user: IUser): string {
       ver: user.authVersion,
     },
     getJwtSecret(),
-    { expiresIn: "7d" }
+    { expiresIn: "1d" }
   );
 }
 

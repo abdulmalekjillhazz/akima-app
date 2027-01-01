@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
+  Loader2,
   Shield,
   Star,
   UserRound,
@@ -273,7 +274,11 @@ export default function HomePage() {
             {t.dashboard.seeAll}
           </Link>
         </div>
-        {documentCards.length === 0 ? (
+        {assetsLoading ? (
+          <div className="flex aspect-[1.586/1] w-full items-center justify-center rounded-[16px] bg-white shadow-sm dark:bg-[#313235]">
+            <Loader2 className="h-6 w-6 animate-spin text-[#00653B] dark:text-[#B3E2CA]" />
+          </div>
+        ) : documentCards.length === 0 ? (
           <div className="rounded-[16px] bg-white px-4 py-5 text-center shadow-sm dark:bg-[#313235]">
             <p className="font-ui-oblique text-xs font-semibold text-slate-500 dark:text-slate-300">
               No Digital Documents

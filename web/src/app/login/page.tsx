@@ -29,7 +29,6 @@ import {
   type OtpChallengeResponse,
 } from "@/lib/api";
 import { saveAuthSession } from "@/lib/storage";
-import { triggerOtpLocalNotification } from "@/lib/native";
 import { useLang } from "@/components/LanguageContext";
 
 function generateVisualCode(): string {
@@ -96,11 +95,12 @@ function NicStarburstIcon({ className = "h-5 w-5" }: { className?: string }) {
         const angle = (idx * 2 * Math.PI) / rays;
         const cos = Math.cos(angle);
         const sin = Math.sin(angle);
+        const r = (n: number) => Number(n.toFixed(3));
         return (
           <g key={idx}>
-            <circle cx={12 + cos * 3.8} cy={12 + sin * 3.8} r="0.75" fill="#7DD3AC" />
-            <circle cx={12 + cos * 6.5} cy={12 + sin * 6.5} r="0.75" fill="#22C55E" />
-            <circle cx={12 + cos * 9.3} cy={12 + sin * 9.3} r="0.7" fill="#38BDF8" />
+            <circle cx={r(12 + cos * 3.8)} cy={r(12 + sin * 3.8)} r="0.75" fill="#7DD3AC" />
+            <circle cx={r(12 + cos * 6.5)} cy={r(12 + sin * 6.5)} r="0.75" fill="#22C55E" />
+            <circle cx={r(12 + cos * 9.3)} cy={r(12 + sin * 9.3)} r="0.7" fill="#38BDF8" />
           </g>
         );
       })}
@@ -124,7 +124,7 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [captchaCode, setCaptchaCode] = useState("1506");
   const [captchaInput, setCaptchaInput] = useState("");
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -165,11 +165,6 @@ export default function LoginPage() {
       return;
     }
     setSmsBannerVisible(true);
-    void triggerOtpLocalNotification({
-      code: challenge.devOtp,
-      maskedPhone: challenge.maskedPhone || "+966 5* *** *482",
-      referenceId: challenge.referenceId,
-    });
     const popupTimer = setTimeout(() => {
       setSmsConsentOpen(true);
     }, 650);

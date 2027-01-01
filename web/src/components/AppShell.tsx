@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
@@ -50,9 +50,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [splashDone, setSplashDone] = useState(false);
   const [isSettingsHash, setIsSettingsHash] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [appActive, setAppActive] = useState(true);
+  const biometricPromptActiveRef = useRef(false);
   const [showExitModal, setShowExitModal] = useState(false);
   const [homeScrolled, setHomeScrolled] = useState(false);
   const [otherScrolled, setOtherScrolled] = useState(false);
+
+  const handleUnlock = useCallback(() => {
+    setLocked(false);
+  }, []);
+
+  const handleBiometricPromptStateChange = useCallback((active: boolean) => {
+    biometricPromptActiveRef.current = active;
+  }, []);
 
   useEffect(() => {
     if (pathname !== "/" && pathname !== "/other") {
@@ -178,8 +188,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
 
     void CapApp.addListener("appStateChange", ({ isActive }) => {
+      setAppActive(isActive);
       const currentUser = getStoredUser();
-      if (!isActive && currentUser?.biometricEnabled) {
+      if (!isActive && currentUser?.biometricEnabled && !biometricPromptActiveRef.current) {
         setLocked(true);
       }
     }).then((h) => {
@@ -239,9 +250,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-[#F4F6F8] text-slate-900 transition-colors dark:bg-[#191919] dark:text-slate-100">
       <BiometricLockGate
         locked={Boolean(locked && user)}
+        appActive={appActive}
         userName={user?.fullName || ""}
-        onUnlock={() => setLocked(false)}
+        onUnlock={handleUnlock}
         onUsePasswordInstead={handleLogout}
+        onPromptStateChange={handleBiometricPromptStateChange}
       />
 
       {showExitModal && (

@@ -55,7 +55,15 @@ export default function PassPage() {
   const [autoOpenedFromNav, setAutoOpenedFromNav] = useState(false);
   const [expiredDialogOpen, setExpiredDialogOpen] = useState(false);
   const hasAutoOpenedRef = useRef(false);
-  const touchStartYRef = useRef<number | null>(null);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToSlide = useCallback((slide: "card" | "qr") => {
+    setViewerSlide(slide);
+    const el = carouselRef.current;
+    if (!el) return;
+    const targetLeft = slide === "qr" ? el.clientWidth : 0;
+    el.scrollTo({ left: targetLeft, behavior: "smooth" });
+  }, []);
 
   const loadDocuments = useCallback(async (isRefresh = false) => {
     const authToken = getAuthToken();
@@ -347,26 +355,14 @@ export default function PassPage() {
       </div>
       )}
 
-      {/* Fullscreen Rotated Card / Centered QR Viewer matching 18_ & 19_ */}
+      {/* Fullscreen Horizontally Swipeable Card & QR Viewer */}
       {viewerDoc && (
         <div
           role="dialog"
           aria-modal="true"
-          onTouchStart={(e) => {
-            touchStartYRef.current = e.touches[0]?.clientY ?? null;
-          }}
-          onTouchEnd={(e) => {
-            if (touchStartYRef.current === null) return;
-            const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
-            const deltaY = endY - touchStartYRef.current;
-            touchStartYRef.current = null;
-            if (Math.abs(deltaY) > 45) {
-              setViewerSlide((prev) => (prev === "card" ? "qr" : "card"));
-            }
-          }}
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#252729] p-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#252729] pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 px-4">
             <span className="font-ui-oblique text-sm font-semibold text-slate-300">
               {viewerDoc.title}
             </span>
@@ -400,38 +396,58 @@ export default function PassPage() {
             </div>
           </div>
 
-          <div className="flex flex-1 items-center justify-center overflow-hidden">
-            {viewerSlide === "card" ? (
-              <div className="flex w-full items-center justify-center">
-                <div className="w-full max-w-[480px]">
-                  {viewerDoc.asset ? (
-                    <div className="overflow-hidden rounded-[20px] bg-white shadow-2xl">
-                      <ProtectedAssetImage
-                        token={token}
-                        assetId={viewerDoc.asset.id}
-                        revision={viewerDoc.asset.updatedAt}
-                        alt={viewerDoc.title}
-                        unavailableText={t.profile.imageUnavailable}
-                        className="aspect-[1.58/1] w-full object-cover"
-                      />
-                    </div>
-                  ) : (
-                    renderMetadataNoticeCard(viewerDoc.kind)
-                  )}
-                </div>
+          <div
+            ref={carouselRef}
+            dir="ltr"
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              if (el.clientWidth <= 0) return;
+              const nextSlide = el.scrollLeft >= el.clientWidth * 0.5 ? "qr" : "card";
+              if (nextSlide !== viewerSlide) setViewerSlide(nextSlide);
+            }}
+            className="flex flex-1 snap-x snap-mandatory overflow-x-auto scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {/* Slide 1: ID Card */}
+            <div className="flex w-full shrink-0 snap-center items-center justify-center px-4">
+              <div className="w-full max-w-[480px]">
+                {viewerDoc.asset ? (
+                  <div className="overflow-hidden rounded-[20px] bg-white shadow-2xl">
+                    <ProtectedAssetImage
+                      token={token}
+                      assetId={viewerDoc.asset.id}
+                      revision={viewerDoc.asset.updatedAt}
+                      alt={viewerDoc.title}
+                      unavailableText={t.profile.imageUnavailable}
+                      className="aspect-[1.58/1] w-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  renderMetadataNoticeCard(viewerDoc.kind)
+                )}
               </div>
-            ) : (
+            </div>
+
+            {/* Slide 2: QR Code */}
+            <div className="flex w-full shrink-0 snap-center items-center justify-center px-4">
               <div className="flex w-full max-w-[330px] flex-col items-center justify-center gap-6 rounded-[24px] bg-[#313235] px-6 py-10 shadow-2xl">
                 <QrPreview value={qrContent} size={230} showBrandCenter />
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/80" />
-                  <span className="h-2 w-2 rounded-full bg-white/30" />
-                </div>
               </div>
-            )}
+            </div>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 px-4">
+            <div className="flex items-center justify-center gap-2">
+              <span
+                className={`h-2 rounded-full transition-all ${
+                  viewerSlide === "card" ? "w-5 bg-[#B3E2CA]" : "w-2 bg-white/30"
+                }`}
+              />
+              <span
+                className={`h-2 rounded-full transition-all ${
+                  viewerSlide === "qr" ? "w-5 bg-[#B3E2CA]" : "w-2 bg-white/30"
+                }`}
+              />
+            </div>
             {docSections.filter((d) => !d.expired).length > 1 && (
               <div className="flex items-center justify-center gap-2">
                 {docSections
@@ -446,7 +462,7 @@ export default function PassPage() {
                           title: docOption.title,
                           asset: docOption.asset,
                         });
-                        setViewerSlide("card");
+                        scrollToSlide("card");
                       }}
                       className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                         viewerDoc.kind === docOption.kind
@@ -462,7 +478,7 @@ export default function PassPage() {
             <div className="flex items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={() => setViewerSlide("card")}
+                onClick={() => scrollToSlide("card")}
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
                   viewerSlide === "card"
                     ? "bg-[#B3E2CA] text-[#003820]"
@@ -474,7 +490,7 @@ export default function PassPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setViewerSlide("qr")}
+                onClick={() => scrollToSlide("qr")}
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
                   viewerSlide === "qr"
                     ? "bg-[#B3E2CA] text-[#003820]"

@@ -16,6 +16,7 @@ import {
   Lock,
   MapPin,
   Plus,
+  QrCode,
   RefreshCw,
   Save,
   Server,
@@ -29,6 +30,7 @@ import {
 import { WorkersIcon } from "@/components/WorkersIcon";
 import {
   adminDeleteAsset,
+  adminDeleteGlobalQr,
   adminCreateLocation,
   adminCreateUser,
   adminDeleteLocation,
@@ -38,6 +40,7 @@ import {
   adminUpdateUser,
   adminSetUserOtp,
   adminUploadAsset,
+  adminUploadGlobalQr,
   downloadProtectedAsset,
   fetchAdminAssets,
   fetchAdminDirectory,
@@ -45,6 +48,7 @@ import {
   fetchAdminServices,
   fetchAdminUsers,
   fetchApiHealth,
+  fetchGlobalQrAsset,
   fetchLocations,
   type AdminDirectoryItem,
   type AdminAssetItem,
@@ -52,6 +56,7 @@ import {
   type AdminServiceItem,
   type AeroUser,
   type DirectoryStatus,
+  type GlobalAssetItem,
   type LocationItem,
   type ServiceStatus,
   type UserAssetKind,
@@ -65,6 +70,7 @@ import {
 } from "@/lib/storage";
 import { useLang } from "@/components/LanguageContext";
 import { ProtectedAssetImage } from "@/components/ProtectedAssetImage";
+import { QrPreview } from "@/components/QrPreview";
 
 type AdminTab = "users" | "services" | "directory" | "desks" | "assets";
 
@@ -82,6 +88,8 @@ export default function AdminControlPanelPage() {
   const [records, setRecords] = useState<AdminDirectoryItem[]>([]);
   const [locations, setLocations] = useState<LocationItem[]>([]);
   const [assets, setAssets] = useState<AdminAssetItem[]>([]);
+  const [globalQr, setGlobalQr] = useState<GlobalAssetItem | null>(null);
+  const [globalQrBusy, setGlobalQrBusy] = useState(false);
   const [assetTargetUserId, setAssetTargetUserId] = useState("");
   const [assetTargetKind, setAssetTargetKind] = useState<UserAssetKind>("id-card");
   const [assetFilterUserId, setAssetFilterUserId] = useState("all");
@@ -155,13 +163,14 @@ export default function AdminControlPanelPage() {
     setLoading(true);
     setError(null);
     try {
-      const [ovRes, usersRes, srvRes, dirRes, locRes, assetsRes] = await Promise.all([
+      const [ovRes, usersRes, srvRes, dirRes, locRes, assetsRes, globalQrRes] = await Promise.all([
         fetchAdminOverview(token),
         fetchAdminUsers(token),
         fetchAdminServices(token),
         fetchAdminDirectory(token),
         fetchLocations(""),
         fetchAdminAssets(token),
+        fetchGlobalQrAsset(token).catch(() => ({ ok: false, asset: null })),
       ]);
       setStats(ovRes.stats);
       setUsers(usersRes.users);
@@ -169,6 +178,7 @@ export default function AdminControlPanelPage() {
       setRecords(dirRes.items);
       setLocations(locRes.items);
       setAssets(assetsRes.items);
+      setGlobalQr(globalQrRes.asset);
       setAssetTargetUserId((current) => current || usersRes.users[0]?.id || "");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load admin console.");
@@ -419,6 +429,40 @@ export default function AdminControlPanelPage() {
       setLocations((prev) => prev.filter((l) => l.id !== id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete service desk.");
+    }
+  };
+
+  const handleGlobalQrUpload = async (file: File) => {
+    const token = getAuthToken();
+    if (!token) return;
+    setGlobalQrBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await adminUploadGlobalQr(token, file);
+      setGlobalQr(response.asset);
+      setNotice("Default QR code uploaded. All users will now see this QR code.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload default QR code.");
+    } finally {
+      setGlobalQrBusy(false);
+    }
+  };
+
+  const handleGlobalQrDelete = async () => {
+    const token = getAuthToken();
+    if (!token || !window.confirm("Remove the default QR code for all users?")) return;
+    setGlobalQrBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await adminDeleteGlobalQr(token);
+      setGlobalQr(null);
+      setNotice("Default QR code removed.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to remove default QR code.");
+    } finally {
+      setGlobalQrBusy(false);
     }
   };
 
@@ -1097,9 +1141,12 @@ export default function AdminControlPanelPage() {
                           { key: "licenseIssueDate", label: "License Issuing Date", ltr: true },
                           { key: "licenseExpiry", label: "License Expiry (DD/MM/YYYY)", ltr: true },
                           { key: "passportNumber", label: "Passport Number", ltr: true },
+                          { key: "passportType", label: "Passport Type (e.g. Normal)", ltr: false },
                           { key: "passportIssueDate", label: "Passport Issuing Date", ltr: true },
                           { key: "passportExpiry", label: "Passport Expiry (DD/MM/YYYY)", ltr: true },
-                          { key: "passportStatus", label: "Passport Status", ltr: false },
+                          { key: "passportIssueCity", label: "Passport Issuing City", ltr: false },
+                          { key: "passportDeposit", label: "Passport Amount Deposit (e.g. SAR 0.00)", ltr: true },
+                          { key: "passportStatus", label: "Passport Status (e.g. Active / Valid)", ltr: false },
                           { key: "healthIssueDate", label: "Health Insurance Issuing Date", ltr: true },
                           { key: "healthExpiryDate", label: "Health Insurance Expiry Date", ltr: true },
                           { key: "hajjStatus", label: "Hajj Status (e.g. Eligible for Hajj)", ltr: false },
@@ -1146,6 +1193,78 @@ export default function AdminControlPanelPage() {
 
       {tab === "assets" && (
         <div className="space-y-5">
+          <section className="space-y-4 rounded-2xl border border-[#00653B]/25 bg-white p-5 shadow-sm dark:border-[#B3E2CA]/20 dark:bg-[#313235]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                  <QrCode className="h-4 w-4 text-[#00653B] dark:text-[#B3E2CA]" />
+                  Default QR Code (All Users)
+                </h2>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">
+                  Upload one QR code image here — it will automatically be shown to every user instead of a generated QR code.
+                </p>
+              </div>
+              <span className="rounded-full bg-[#00653B]/10 px-2.5 py-1 text-[10px] font-semibold text-[#00653B] dark:bg-[#B3E2CA]/15 dark:text-[#B3E2CA]">
+                Global Default
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <QrPreview
+                value="default-qr"
+                size={112}
+                revision={globalQr?.updatedAt || "none"}
+              />
+              <div className="space-y-2">
+                {globalQr ? (
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Current: <span className="font-mono font-semibold">{globalQr.originalName}</span>{" "}
+                    <span className="text-slate-400">
+                      ({new Date(globalQr.updatedAt).toLocaleDateString()})
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    No default QR code uploaded yet.
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#00653B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#005230] dark:bg-[#B3E2CA] dark:text-[#003820]">
+                    {globalQrBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ImagePlus className="h-3.5 w-3.5" />
+                    )}
+                    {globalQr ? "Replace QR Image" : "Upload QR Image"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      disabled={globalQrBusy}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) {
+                          void handleGlobalQrUpload(file);
+                        }
+                      }}
+                    />
+                  </label>
+                  {globalQr && (
+                    <button
+                      type="button"
+                      disabled={globalQrBusy}
+                      onClick={() => void handleGlobalQrDelete()}
+                      className="inline-flex items-center gap-1 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60 dark:bg-rose-950/60 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Remove QR
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#313235]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>

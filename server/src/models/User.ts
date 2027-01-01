@@ -16,8 +16,11 @@ export interface IUserProfileDetails {
   hajjStatus?: string;
   lastHajjYear?: string;
   passportNumber?: string;
+  passportType?: string;
   passportIssueDate?: string;
   passportExpiry?: string;
+  passportIssueCity?: string;
+  passportDeposit?: string;
   passportStatus?: string;
   idIssueDate?: string;
   idExpiry?: string;
@@ -74,8 +77,11 @@ const UserProfileDetailsSchema = new Schema<IUserProfileDetails>(
     hajjStatus: { type: String, trim: true, maxlength: 60, default: "" },
     lastHajjYear: { type: String, trim: true, maxlength: 16, default: "" },
     passportNumber: { type: String, trim: true, maxlength: 40, default: "" },
+    passportType: { type: String, trim: true, maxlength: 40, default: "" },
     passportIssueDate: { type: String, trim: true, maxlength: 32, default: "" },
     passportExpiry: { type: String, trim: true, maxlength: 32, default: "" },
+    passportIssueCity: { type: String, trim: true, maxlength: 80, default: "" },
+    passportDeposit: { type: String, trim: true, maxlength: 40, default: "" },
     passportStatus: { type: String, trim: true, maxlength: 32, default: "" },
     idIssueDate: { type: String, trim: true, maxlength: 32, default: "" },
     idExpiry: { type: String, trim: true, maxlength: 32, default: "" },

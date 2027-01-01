@@ -40,8 +40,11 @@ export interface UserProfileDetails {
   hajjStatus?: string;
   lastHajjYear?: string;
   passportNumber?: string;
+  passportType?: string;
   passportIssueDate?: string;
   passportExpiry?: string;
+  passportIssueCity?: string;
+  passportDeposit?: string;
   passportStatus?: string;
   idIssueDate?: string;
   idExpiry?: string;
@@ -94,6 +97,16 @@ export type UserAssetKind =
 export interface UserAssetItem {
   id: string;
   kind: UserAssetKind;
+  originalName: string;
+  mimeType: "image/jpeg" | "image/png" | "image/webp";
+  bytes: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GlobalAssetItem {
+  id: string;
+  key: "default-qr";
   originalName: string;
   mimeType: "image/jpeg" | "image/png" | "image/webp";
   bytes: number;
@@ -655,6 +668,80 @@ export function adminDeleteAsset(
 ): Promise<{ ok: boolean; deletedId: string }> {
   return apiRequest<{ ok: boolean; deletedId: string }>(
     `/api/admin/assets/${encodeURIComponent(assetId)}`,
+    { method: "DELETE" },
+    token
+  );
+}
+
+export function fetchGlobalQrAsset(
+  token: string
+): Promise<{ ok: boolean; asset: GlobalAssetItem | null }> {
+  return apiRequest<{ ok: boolean; asset: GlobalAssetItem | null }>(
+    "/api/assets/global/default-qr",
+    { method: "GET" },
+    token
+  );
+}
+
+export async function fetchGlobalQrBlob(
+  token: string,
+  download = false
+): Promise<Blob> {
+  const query = download ? "?download=1" : "";
+  const path = `/api/assets/global/default-qr/content${query}`;
+  const baseUrl = getApiBaseUrl();
+  const { isNative } = getRuntimePlatform();
+
+  if (isNative) {
+    const res = await CapacitorHttp.request({
+      url: `${baseUrl}${path}`,
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      responseType: "blob",
+      connectTimeout: 15000,
+      readTimeout: 25000,
+    });
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`API returned status ${res.status}`);
+    }
+    const ctHeader =
+      res.headers?.["Content-Type"] ||
+      res.headers?.["content-type"] ||
+      "application/octet-stream";
+    if (typeof res.data === "string") {
+      return base64ToBlob(res.data, ctHeader);
+    }
+  }
+
+  const response = await fetch(`${baseUrl}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data?.message || `API returned status ${response.status}`);
+  }
+  return response.blob();
+}
+
+export function adminUploadGlobalQr(
+  token: string,
+  file: File
+): Promise<{ ok: boolean; asset: GlobalAssetItem }> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiRequest<{ ok: boolean; asset: GlobalAssetItem }>(
+    "/api/admin/global/default-qr",
+    { method: "PUT", body: form },
+    token
+  );
+}
+
+export function adminDeleteGlobalQr(
+  token: string
+): Promise<{ ok: boolean; deletedKey: string }> {
+  return apiRequest<{ ok: boolean; deletedKey: string }>(
+    "/api/admin/global/default-qr",
     { method: "DELETE" },
     token
   );

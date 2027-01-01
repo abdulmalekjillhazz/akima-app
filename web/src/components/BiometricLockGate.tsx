@@ -1,56 +1,95 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Fingerprint, Lock, LogOut, ShieldCheck } from "lucide-react";
 import { checkBiometricAvailability, promptNativeBiometric } from "@/lib/native";
 import { useLang } from "./LanguageContext";
 
 export function BiometricLockGate({
   locked,
+  appActive = true,
   userName,
   onUnlock,
   onUsePasswordInstead,
+  onPromptStateChange,
 }: {
   locked: boolean;
+  appActive?: boolean;
   userName: string;
   onUnlock: () => void;
   onUsePasswordInstead: () => void;
+  onPromptStateChange?: (active: boolean) => void;
 }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isNative, setIsNative] = useState(false);
 
-  const handleUnlockAttempt = useCallback(async () => {
-    setBusy(true);
-    setError(null);
+  const onUnlockRef = useRef(onUnlock);
+  const onPromptStateChangeRef = useRef(onPromptStateChange);
+  const inFlightRef = useRef(false);
+  const autoAttemptedRef = useRef(false);
 
-    const avail = await checkBiometricAvailability();
-    setIsNative(avail.isNative);
-
-    if (!avail.isNative) {
-      setBusy(false);
-      onUnlock();
-      return;
-    }
-
-    if (!avail.isAvailable) {
-      setBusy(false);
-      setError(avail.reason || "Biometrics not enrolled on this device.");
-      return;
-    }
-
-    const res = await promptNativeBiometric();
-    setBusy(false);
-    if (res.ok) {
-      onUnlock();
-    } else {
-      setError(res.error || "Biometric verification failed.");
-    }
+  useEffect(() => {
+    onUnlockRef.current = onUnlock;
   }, [onUnlock]);
 
   useEffect(() => {
-    if (!locked) return;
+    onPromptStateChangeRef.current = onPromptStateChange;
+  }, [onPromptStateChange]);
+
+  const handleUnlockAttempt = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    setBusy(true);
+    setError(null);
+
+    try {
+      const avail = await checkBiometricAvailability();
+      setIsNative(avail.isNative);
+
+      if (!avail.isNative) {
+        onUnlockRef.current();
+        return;
+      }
+
+      if (!avail.isAvailable) {
+        setError(avail.reason || "Biometrics not enrolled on this device.");
+        return;
+      }
+
+      onPromptStateChangeRef.current?.(true);
+      const res = await promptNativeBiometric();
+      onPromptStateChangeRef.current?.(false);
+
+      if (res.ok) {
+        onUnlockRef.current();
+      } else {
+        setError(res.error || "Biometric verification failed.");
+      }
+    } finally {
+      onPromptStateChangeRef.current?.(false);
+      inFlightRef.current = false;
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!locked) {
+      autoAttemptedRef.current = false;
+      setError(null);
+      return;
+    }
+
+    if (!appActive) {
+      return;
+    }
+
+    if (autoAttemptedRef.current || inFlightRef.current) {
+      return;
+    }
+
+    autoAttemptedRef.current = true;
     setError(null);
     void checkBiometricAvailability().then((a) => {
       setIsNative(a.isNative);
@@ -58,7 +97,7 @@ export function BiometricLockGate({
         void handleUnlockAttempt();
       }
     });
-  }, [locked, handleUnlockAttempt]);
+  }, [locked, appActive, handleUnlockAttempt]);
 
   if (!locked) return null;
 

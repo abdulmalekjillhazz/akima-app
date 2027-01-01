@@ -105,9 +105,11 @@ export function updateStoredUser(user: AeroUser): void {
   if (typeof window === "undefined") return;
   const serialized = JSON.stringify(user);
   if (localStorage.getItem(TOKEN_KEY)) {
+    if (localStorage.getItem(USER_KEY) === serialized) return;
     localStorage.setItem(USER_KEY, serialized);
     void setNativePref(USER_KEY, serialized);
   } else {
+    if (sessionStorage.getItem(USER_KEY) === serialized) return;
     sessionStorage.setItem(USER_KEY, serialized);
   }
   emitEvent(AUTH_CHANGE_EVENT);

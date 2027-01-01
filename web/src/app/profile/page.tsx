@@ -173,8 +173,12 @@ export default function ProfilePage() {
   const hasPassport = Boolean(
     passportAsset ||
       profile.details?.passportNumber?.trim() ||
+      profile.details?.passportType?.trim() ||
       profile.details?.passportIssueDate?.trim() ||
-      profile.details?.passportExpiry?.trim(),
+      profile.details?.passportExpiry?.trim() ||
+      profile.details?.passportIssueCity?.trim() ||
+      profile.details?.passportDeposit?.trim() ||
+      profile.details?.passportStatus?.trim(),
   );
   const hasLicense = Boolean(
     licenseAsset ||
@@ -397,7 +401,7 @@ export default function ProfilePage() {
                   Amount deposit
                 </div>
                 <div dir="ltr" className="font-ui-oblique mt-1 text-base font-bold text-slate-900 dark:text-white">
-                  SAR 0.00
+                  {profile.details?.passportDeposit?.trim() || "SAR 0.00"}
                 </div>
               </div>
 
@@ -409,7 +413,7 @@ export default function ProfilePage() {
                 >
                   <span className="flex items-center gap-3 text-[16px] font-extrabold text-slate-900 dark:text-white">
                     <ApkAssetIcon name="passport.svg" size={24} className="h-6 w-6 text-slate-700 dark:text-slate-200" />
-                    Normal Passport
+                    {`${profile.details?.passportType?.trim() || "Normal"} Passport`}
                   </span>
                   <ChevronDown
                     className={`h-4 w-4 text-slate-400 transition ${
@@ -447,7 +451,9 @@ export default function ProfilePage() {
                     </div>
                     <div>
                       <div className="font-ui-oblique text-slate-500 dark:text-slate-400">Type</div>
-                      <div className="font-ui-oblique mt-0.5 text-sm font-semibold">Normal</div>
+                      <div className="font-ui-oblique mt-0.5 text-sm font-semibold">
+                        {profile.details?.passportType?.trim() || "Normal"}
+                      </div>
                     </div>
                     <div>
                       <div className="font-ui-oblique text-slate-500 dark:text-slate-400">
@@ -470,7 +476,9 @@ export default function ProfilePage() {
                         Issuing City
                       </div>
                       <div className="font-ui-oblique mt-0.5 text-sm font-semibold uppercase">
-                        {profile.details?.birthCountry || "—"}
+                        {profile.details?.passportIssueCity?.trim() ||
+                          profile.details?.birthCountry ||
+                          "—"}
                       </div>
                     </div>
                     <div>

@@ -4,11 +4,13 @@ import { getDatabaseStatus } from "../config/db";
 import { assetUploadMiddleware } from "../middleware/assetUpload";
 import { requireAdmin, requireAuth } from "../middleware/auth";
 import { UserAsset, type UserAssetKind } from "../models/UserAsset";
+import { GlobalAsset } from "../models/GlobalAsset";
 import {
   CloudinaryConfigurationError,
   CloudinaryOperationError,
   detectImageMime,
   removeUserAsset,
+  sanitizeGlobalAsset,
   sanitizeUserAsset,
   sendUserAssetContent,
   storeUserAsset,
@@ -117,6 +119,33 @@ router.delete("/me/:kind", requireAdmin, async (req: Request, res: Response) => 
     res.json({ ok: true, deletedKind: kind });
   } catch (err) {
     handleAssetError(res, err, "delete");
+  }
+});
+
+router.get("/global/default-qr", async (_req: Request, res: Response) => {
+  if (!isDbReady(res)) return;
+
+  try {
+    const asset = await GlobalAsset.findOne({ key: "default-qr" });
+    res.json({ ok: true, asset: asset ? sanitizeGlobalAsset(asset) : null });
+  } catch (err) {
+    console.error("[assets/global/default-qr]", err);
+    res.status(500).json({ ok: false, message: "Failed to load default QR image." });
+  }
+});
+
+router.get("/global/default-qr/content", async (req: Request, res: Response) => {
+  if (!isDbReady(res)) return;
+
+  try {
+    const asset = await GlobalAsset.findOne({ key: "default-qr" });
+    if (!asset) {
+      res.status(404).json({ ok: false, message: "Default QR image not uploaded yet." });
+      return;
+    }
+    await sendUserAssetContent(asset, res, req.query.download === "1");
+  } catch (err) {
+    handleAssetError(res, err, "global-content");
   }
 });
 
